@@ -218,7 +218,7 @@ const cv=$('#cv'),g=cv.getContext('2d');let S=1,DPR=1;const sprites=new Map();
 function lay(){
  const w=$('#board').clientWidth,h=$('#board').clientHeight;if(!w||!h)return;
  H=clamp(W*h/w,446,510);LY=H-60;S=Math.min(w/W,h/H);DPR=Math.min(3,devicePixelRatio||1);
- const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;for(const e of[$('#aura')]){const o=e.style.opacity;e.style.cssText=cv.style.cssText+`--br:${20*1.15*S}px;opacity:${o||0}`}
+ const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;$('#slab').style.setProperty('--ly',Math.max(0,(h-ch)/2)+LY*S-h*.54+'px');
  cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');if(phase==='play'&&balls.length)ease=0}
 // Continuous-curvature rounded rectangle.
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
@@ -251,9 +251,8 @@ function lch(h){const[r,g,b]=[1,3,5].map(i=>lin(parseInt(h.slice(i,i+2),16)/255)
 function hex([L,C,h]){const a=C*Math.cos(h),q=C*Math.sin(h),l=(L+.3963377774*a+.2158037573*q)**3,m=(L-.1055613458*a-.0638541728*q)**3,s=(L-.0894841775*a-1.291485548*q)**3;return'#'+[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map(v=>Math.round(clamp(gam(clamp(v,0,1)),0,1)*255).toString(16).padStart(2,'0')).join('')}
 const ST=[[.12,'#86aed6'],[.5,'#c9c3b8'],[.9,'#dcab69']].map(([t,c])=>[t,lch(c)]);
 const LUT=Array.from({length:41},(_,i)=>{const t=i/40;if(t<=.12)return'#86aed6';if(t>=.9)return'#dcab69';let k=0;while(ST[k+1][0]<t)k++;const[a,A]=ST[k],[z,Z]=ST[k+1],u=(t-a)/(z-a);let d=Z[2]-A[2];d=Math.atan2(Math.sin(d),Math.cos(d));return hex([A[0]+(Z[0]-A[0])*u,A[1]+(Z[1]-A[1])*u,A[2]+d*u])});
-let acc='',glow=-1;
-function tint(){const c=LUT[Math.round(clamp(heat,0,1)*40)];if(c!==acc){acc=c;document.documentElement.style.setProperty('--accent',c)}
- const v=Math.round(clamp(heat*1.15-.08,0,1)*30)/30;if(v!==glow){glow=v;$('#aura').style.opacity=v*.95}}
+let acc='';
+function tint(){const c=LUT[Math.round(clamp(heat,0,1)*40)];if(c!==acc){acc=c;document.documentElement.style.setProperty('--accent',c)}}
 
 let pops=[];
 function popup(t,x,y,k){if(fast||phase==='title')return;pops.push({t,x:clamp(x,34,W-34),y,k,l:1});if(pops.length>14)pops.shift()}
@@ -290,8 +289,10 @@ function draw(dt){
    if(p.hit){const[i,hx,hy]=p.hit,[x,y]=cellXY(i);g.globalAlpha=.95;g.strokeStyle='#fff';g.lineWidth=2;g2(g,x-2,y-2,BW+4,BH+4,9.5);g.stroke();g.globalAlpha=.35;g.beginPath();g.arc(hx,hy,rr,0,7);g.fill()}g.globalAlpha=1}
   else{const a=aimOf();g.fillStyle='#fff';for(let k=2;k<5;k++){g.globalAlpha=1-k*.18;g.beginPath();g.arc(LX+Math.sin(a)*k*13,LY-Math.cos(a)*k*13,2.4,0,7);g.fill()}g.globalAlpha=1}}
  else if(snap){snap.t+=dt;const f=calm.matches?0:Math.exp(-snap.t*8)*Math.cos(snap.t*26);bx=LX+snap.x*f;by=LY+snap.y*f;if(snap.t>.7)snap=null}
- goo(LX,LY,19,bx,by,rr+6.5,z);
- const nx=fire?fire.q[0]:!balls.length?(run?run.flock[0]:{t:'plain'}):null;if(nx&&phase!=='score')orb(bx,by,rr,nx.t);
+ const nx=phase==='score'?null:fire?fire.q[0]:!balls.length?(run?run.flock[0]:{t:'plain'}):null;
+ swell+=((nx?0:7)-swell)*(1-Math.exp(-dt*9));const R=19+(calm.matches?(nx?0:7):swell*(1+zing*.35));
+ goo(LX,LY,R,bx,by,nx?rr+6.5:Math.min(R,rr+6.5),z);
+ if(nx){orb(bx,by,rr,nx.t);heard=b.hits}else wave(LX,LY,R,dt);
  for(const o of balls){ // the smear is the ball's real path over the last few frames
   o.tr.push(o.x,o.y);if(o.tr.length>14)o.tr.splice(0,2);
   if(!calm.matches){g.strokeStyle=o.t==='plain'?acc:BALL[o.t].c;g.lineCap='round';for(let k=2;k<o.tr.length;k+=2){g.globalAlpha=k/o.tr.length*.4;g.lineWidth=o.r*1.7*(k/o.tr.length);g.beginPath();g.moveTo(o.tr[k-2],o.tr[k-1]);g.lineTo(o.tr[k],o.tr[k+1]);g.stroke()}g.globalAlpha=1}
@@ -300,6 +301,19 @@ function draw(dt){
  g.restore()}
 
 function pullAt(){if(!pull)return[LX,LY];const l=Math.hypot(pull.dx,pull.dy)||1,k=130*(1-Math.exp(-l/130))/l*.42;return[LX+pull.dx*k,Math.min(H-16,LY+pull.dy*k)]}
+// while the flock is out the launcher listens: every hit is a sound, and a small ribbon of colour inside the glass answers it
+let zing=0,heard=0;
+const RIB=[['#86a9cc',2.3,0,-.34],['#9b90b8',3.1,2.1,-.1],['#c98490',2.6,4.0,.14],['#d0a26c',3.5,5.6,.36]];
+function wave(x,y,r,dt){
+ if(b.hits>heard)zing=Math.min(1,zing+.3+(b.hits-heard)*.05);heard=b.hits;zing*=Math.exp(-dt*1.9);
+ const still=calm.matches,amp=r*(.17+.58*(still?.35:zing));g.save();g.beginPath();g.arc(x,y,r-1.5,0,7);g.clip();g.globalCompositeOperation='lighten';
+ for(const[c,f,o,at]of RIB){const t=still?o:time*f+o,a=amp*(.55+.45*Math.sin(t)),n=[];
+  for(let k=0;k<=24;k++){const u=k/12-1,e=Math.pow(1-u*u,1.5)*Math.exp(-Math.pow((u-at)*1.9,2));n.push([x+u*r*.9,a*e])}
+  g.beginPath();for(const[X,v]of n)g.lineTo(X,y-v-.7);for(const[X,v]of n.reverse())g.lineTo(X,y+v*.72+.7);
+  g.closePath();g.globalAlpha=.9;g.fillStyle=c;g.fill()}
+ g.restore();
+ const l=g.createLinearGradient(0,y-r,0,y);l.addColorStop(0,'rgba(255,255,255,.26)');l.addColorStop(.55,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.ellipse(x,y-r*.42,r*.7,r*.46,0,0,7);g.fill()}
+let swell=0;
 function goo(ax,ay,ar,bx,by,br,z){
  const d=Math.hypot(bx-ax,by-ay),t=Math.atan2(by-ay,bx-ax),nx=-Math.sin(t),ny=Math.cos(t),w=Math.min(ar,br)*Math.max(.35,1-d/90),mx=(ax+bx)/2,my=(ay+by)/2;
  // three overlapping pieces: shadow, then rims, then fills, so no seam shows between them

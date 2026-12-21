@@ -37,8 +37,6 @@ padding:calc(var(--st) + 8px) calc(var(--sr) + 14px) calc(var(--sb) + 8px) calc(
 #stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
 #board{position:relative}
 canvas{position:absolute;display:block}
-/* the edge of the board catches a little light as a shot heats up */
-#aura{position:absolute;opacity:0;pointer-events:none;border-radius:var(--br,24px);box-shadow:0 0 0 1px rgba(255,255,255,.3),0 0 26px rgba(255,255,255,.07)}
 #bank{justify-self:center;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:150px;max-width:100%;border-radius:19px;padding:0 18px;position:relative}
 #bank::after{content:"";position:absolute;inset:-4px 0 -6px}
 .orb{width:20px;height:20px;border-radius:50%;flex:0 1 20px;aspect-ratio:1;background:radial-gradient(circle at 36% 28%,rgba(255,255,255,.95),rgba(255,255,255,0) 46%),radial-gradient(circle at 50% 40%,transparent 45%,rgba(0,0,0,.32)),var(--c);display:grid;place-items:center;font:800 11px/1 var(--round);color:#000;transition:transform .34s var(--spring),opacity .2s,filter .2s}
@@ -115,7 +113,9 @@ button.glass:active{transform:scale(1.08);filter:brightness(1.25)}
 .btn.red{background:rgba(232,133,126,.15);color:var(--red)}
 .btn[aria-disabled=true]{opacity:.38}
 #slab,#intro{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);padding:16px 26px 18px;text-align:center;--r:34px;pointer-events:none;opacity:0;scale:.8;filter:blur(10px);transition:opacity .2s,scale .45s var(--spring),filter .25s;white-space:nowrap}
+#slab,#intro{transform-origin:0 0}#hint{transform-origin:0 50%}
 #slab.on,#intro.on{opacity:1;scale:1;filter:none}
+#slab{--r:34px;translate:0 var(--ly,30vh);scale:.12;transition:opacity .18s,scale .5s var(--ease),translate .5s var(--ease),filter .3s}#slab.on{translate:0 0;transition:opacity .14s,scale .6s cubic-bezier(.25,1.18,.4,1),translate .5s var(--ease),filter .3s}
 #slab>b{display:block;font-size:15px;font-weight:600;color:var(--dim);margin-bottom:5px}
 .stack{display:grid;place-items:center;min-width:180px}.stack>*{grid-area:1/1}
 .eq{display:flex;align-items:center;gap:12px;font-size:36px;line-height:1.15;font-weight:700;transition:opacity .16s .06s}
@@ -328,7 +328,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
   <div id="title"><h1>Brick House</h1><p>Pull back. Let go. Bring down the house.</p><div class="bt" id="tb"></div></div>
  </section>
  <main id="stage">
-  <div id="board"><div id="aura"></div><canvas id="cv"></canvas><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div></div>
+  <div id="board"><canvas id="cv"></canvas><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div></div>
   <button id="bank" class="glass" data-a="deck" aria-label="Your flock"></button>
   <div id="screen"></div>
  </main>
