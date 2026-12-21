@@ -218,7 +218,7 @@ const cv=$('#cv'),g=cv.getContext('2d');let S=1,DPR=1;const sprites=new Map();
 function lay(){
  const w=$('#board').clientWidth,h=$('#board').clientHeight;if(!w||!h)return;
  H=clamp(W*h/w,446,510);LY=H-60;S=Math.min(w/W,h/H);DPR=Math.min(3,devicePixelRatio||1);
- const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;$('#slab').style.setProperty('--ly',Math.max(0,(h-ch)/2)+LY*S-h*.54+'px');
+ const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;
  cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');if(phase==='play'&&balls.length)ease=0}
 // Continuous-curvature rounded rectangle.
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
@@ -290,9 +290,7 @@ function draw(dt){
   else{const a=aimOf();g.fillStyle='#fff';for(let k=2;k<5;k++){g.globalAlpha=1-k*.18;g.beginPath();g.arc(LX+Math.sin(a)*k*13,LY-Math.cos(a)*k*13,2.4,0,7);g.fill()}g.globalAlpha=1}}
  else if(snap){snap.t+=dt;const f=calm.matches?0:Math.exp(-snap.t*8)*Math.cos(snap.t*26);bx=LX+snap.x*f;by=LY+snap.y*f;if(snap.t>.7)snap=null}
  const nx=phase==='score'?null:fire?fire.q[0]:!balls.length?(run?run.flock[0]:{t:'plain'}):null;
- swell+=((nx?0:7)-swell)*(1-Math.exp(-dt*9));const R=19+(calm.matches?(nx?0:7):swell*(1+zing*.35));
- goo(LX,LY,R,bx,by,nx?rr+6.5:Math.min(R,rr+6.5),z);
- if(nx){orb(bx,by,rr,nx.t);heard=b.hits}else wave(LX,LY,R,dt);
+ goo(LX,LY,19,bx,by,rr+6.5,z);if(nx)orb(bx,by,rr,nx.t);
  for(const o of balls){ // the smear is the ball's real path over the last few frames
   o.tr.push(o.x,o.y);if(o.tr.length>14)o.tr.splice(0,2);
   if(!calm.matches){g.strokeStyle=o.t==='plain'?acc:BALL[o.t].c;g.lineCap='round';for(let k=2;k<o.tr.length;k+=2){g.globalAlpha=k/o.tr.length*.4;g.lineWidth=o.r*1.7*(k/o.tr.length);g.beginPath();g.moveTo(o.tr[k-2],o.tr[k-1]);g.lineTo(o.tr[k],o.tr[k+1]);g.stroke()}g.globalAlpha=1}
@@ -301,19 +299,6 @@ function draw(dt){
  g.restore()}
 
 function pullAt(){if(!pull)return[LX,LY];const l=Math.hypot(pull.dx,pull.dy)||1,k=130*(1-Math.exp(-l/130))/l*.42;return[LX+pull.dx*k,Math.min(H-16,LY+pull.dy*k)]}
-// while the flock is out the launcher listens: every hit is a sound, and a small ribbon of colour inside the glass answers it
-let zing=0,heard=0;
-const RIB=[['#86a9cc',2.3,0,-.34],['#9b90b8',3.1,2.1,-.1],['#c98490',2.6,4.0,.14],['#d0a26c',3.5,5.6,.36]];
-function wave(x,y,r,dt){
- if(b.hits>heard)zing=Math.min(1,zing+.3+(b.hits-heard)*.05);heard=b.hits;zing*=Math.exp(-dt*1.9);
- const still=calm.matches,amp=r*(.17+.58*(still?.35:zing));g.save();g.beginPath();g.arc(x,y,r-1.5,0,7);g.clip();g.globalCompositeOperation='lighten';
- for(const[c,f,o,at]of RIB){const t=still?o:time*f+o,a=amp*(.55+.45*Math.sin(t)),n=[];
-  for(let k=0;k<=24;k++){const u=k/12-1,e=Math.pow(1-u*u,1.5)*Math.exp(-Math.pow((u-at)*1.9,2));n.push([x+u*r*.9,a*e])}
-  g.beginPath();for(const[X,v]of n)g.lineTo(X,y-v-.7);for(const[X,v]of n.reverse())g.lineTo(X,y+v*.72+.7);
-  g.closePath();g.globalAlpha=.9;g.fillStyle=c;g.fill()}
- g.restore();
- const l=g.createLinearGradient(0,y-r,0,y);l.addColorStop(0,'rgba(255,255,255,.26)');l.addColorStop(.55,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.ellipse(x,y-r*.42,r*.7,r*.46,0,0,7);g.fill()}
-let swell=0;
 function goo(ax,ay,ar,bx,by,br,z){
  const d=Math.hypot(bx-ax,by-ay),t=Math.atan2(by-ay,bx-ax),nx=-Math.sin(t),ny=Math.cos(t),w=Math.min(ar,br)*Math.max(.35,1-d/90),mx=(ax+bx)/2,my=(ay+by)/2;
  // three overlapping pieces: shadow, then rims, then fills, so no seam shows between them
