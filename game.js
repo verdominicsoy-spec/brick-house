@@ -440,6 +440,7 @@ const SCREEN={
   <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your set, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true)},
  over(){screen(`<div class="scroll"><h2>${run.why}</h2><div class="list g2">${[['Reached','Movement '+run.lost],['Score',fmt(b.score)+' of '+fmt(b.target)],['Best shot',fmt(run.best)],['Bricks broken',fmt(run.broke)],['Your record shot',fmt(best.volley)]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div></div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="pickh">New run</button></div>`)}};
 function title(){
+ $('#ver').textContent='Version '+VERSION;
  token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;for(let r=0;r<6;r++)fillRow(r);for(const q of b.grid)if(q)q.hp=1+ri(3);botT=.5;
  const sv=store.get('run3',null);$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<button class="btn round glass" data-a="coll" aria-label="Collection">${ico('trophy')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button>`}
 
