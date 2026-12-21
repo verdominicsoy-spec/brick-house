@@ -355,18 +355,18 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
  </section>
  <main id="stage">
   <div id="board"><canvas id="cv"></canvas><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div></div>
-  <button id="bank" class="glass" data-a="deck" aria-label="Your set"></button><p id="ver" class="num"></p>
+  <button id="bank" class="glass" data-a="deck" aria-label="Your balls"></button><p id="ver" class="num"></p>
   <div id="screen"></div>
  </main>
 </div>
 <div id="probe" style="position:fixed;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=f60c2cecb8"></script>
-<script src="game.js?v=f60c2cecb8"></script>
+<script src="data.js?v=1a505067b8"></script>
+<script src="game.js?v=1a505067b8"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='f60c2cecb8';let due=false;
+(()=>{const V='1a505067b8';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
