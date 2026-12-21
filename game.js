@@ -1,4 +1,4 @@
-// Brick House: state, physics, scoring, drawing and screens.
+// Carom: state, physics, scoring, drawing and screens.
 {
 const $=s=>document.querySelector(s), B=document.body, rnd=Math.random, ri=n=>Math.floor(rnd()*n), pick=a=>a[ri(a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), clone=o=>JSON.parse(JSON.stringify(o));
@@ -57,7 +57,7 @@ const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
 function shoot(a){
  let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.slice(0,Math.ceil(q.length/2));
  for(let k=2*cnt(run.ten,t=>t.id==='twin');k--;)q.push({t:'plain',d:0});
- q.forEach((o,k)=>o.k=k);pot();badges={};fire={a,q,t:0};fly=0;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint(run&&run.vol<8&&q.some(o=>BALL[o.t].tap)?'Tap to use powers':'',1500)}
+ q.forEach((o,k)=>o.k=k);pot();badges={};fire={a,q,t:0};fly=0;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
 
 /* ---------- scoring ---------- */
 const dud=c=>boss('dud')&&c.s===run.dud;
@@ -82,7 +82,7 @@ const kick=i=>{if(fast)return;const e=$('#ten').children[i];if(e){e.classList.re
 let badges={};
 function badge(i,r){const v=badges[i]||(badges[i]={p:0,m:0,x:1}),t=$('#ten').children[i];if(!t)return;v.p+=r.p||0;v.m+=r.m||0;v.x*=r.x||1;
  let e=t.querySelector('.bdg');if(!e){e=document.createElement('i');t.append(e)}e.className='bdg num '+(v.m||v.x>1?'mult':'chips');e.textContent=v.x>1?'×'+fmt(+v.x.toFixed(1)):'+'+fmt(v.m||v.p);void e.offsetWidth;e.classList.add('pop')}
-const TIER=[[24,'House down'],[16,'Demolition'],[10,'Huge shot'],[5,'Nice shot'],[1,'Shot'],[0,'No bricks']];
+const TIER=[[24,'Board cleared'],[16,'Demolition'],[10,'Huge shot'],[5,'Nice shot'],[1,'Shot'],[0,'No bricks']];
 const wait=ms=>new Promise(r=>setTimeout(r,(opt.quick?.5:1)*(rush?.3:1)*ms));
 async function cashIn(){
  const tk=token,slab=$('#slab'),big=b.n>=5||b.p*b.m>b.target*.2,[sp,sm]=slab.querySelectorAll('.eq span'),tot=slab.querySelector('.sum');
@@ -125,7 +125,7 @@ function lose(why){run.why=why;run.lost=run.floor+', '+blindName(run.bi).replace
 const TW=[70,25,8];
 function rollTenant(ex=[]){const l=Object.keys(TENANT).filter(k=>!run.ten.some(j=>j.id===k)&&!ex.includes(k));let t=l.reduce((a,k)=>a+TW[TENANT[k].r],0)*rnd();for(const k of l)if((t-=TW[TENANT[k].r])<0)return k;return l[0]||'lodger'}
 function rollGoods(ex){const q=rnd();if(q<.56)return{t:'tenant',k:rollTenant(ex)};if(q<.74)return{t:'plan',k:ri(4)};return{t:'ball',k:pick(Object.keys(BALL).slice(1))}}
-function good(g){const o=g.t==='tenant'?TENANT[g.k]:g.t==='ball'?{...BALL[g.k],d:BALL[g.k].t+'. Joins your flock'}:g.t==='pack'?PACK[g.k]:g.t==='perk'?PERK[g.k]:{n:COL[g.k].n+' blueprint',i:'scroll-text',d:`${COL[g.k].n} bricks to level ${run.lv[g.k]+2}. +4 Points a hit, +0.5 Mult a brick`,c:'k'+g.k};
+function good(g){const o=g.t==='tenant'?TENANT[g.k]:g.t==='ball'?{...BALL[g.k],d:BALL[g.k].t+'. Joins your set'}:g.t==='pack'?PACK[g.k]:g.t==='perk'?PERK[g.k]:{n:COL[g.k].n+' tuning',i:'sliders',d:`${COL[g.k].n} bricks to level ${run.lv[g.k]+2}. +4 Points a hit, +0.5 Mult a brick`,c:'k'+g.k};
  return{n:o.n,i:g.t==='ball'?dot({t:g.k}):o.i,d:o.d,p:o.$||{plan:3,ball:5,perk:10}[g.t],c:{tenant:'r'+o.r,ball:'tn',pack:'ti',perk:'tg'}[g.t]||o.c}}
 function stock(fresh){
  const it=[];for(let i=0;i<3;i++)it.push(rollGoods(it.map(g=>g.k)));
@@ -135,8 +135,8 @@ function stock(fresh){
  else run.shop.it=it}
 function buy(g){
  const o=good(g);if(run.money<o.p||g.sold)return false;
- if((g.t==='tenant'||g.t==='pack'&&g.k==='tenant')&&run.ten.length>=slots()){alertPop('No room','Every room is taken. Tap a tenant to move them out first.');return false}
- if((g.t==='ball'||g.t==='pack'&&g.k==='ball')&&run.flock.length>=16){alertPop('Flock is full','Sixteen balls is the most you can fire.');return false}
+ if((g.t==='tenant'||g.t==='pack'&&g.k==='tenant')&&run.ten.length>=slots()){alertPop('No free slot','Every slot is full. Tap a force to sell it first.');return false}
+ if((g.t==='ball'||g.t==='pack'&&g.k==='ball')&&run.flock.length>=16){alertPop('Set is full','Sixteen balls is the most you can fire.');return false}
  run.money-=o.p;g.sold=true;sfx.buy();
  if(g.t==='tenant')addTenant(g.k);
  if(g.t==='plan')run.lv[g.k]++;
@@ -167,12 +167,13 @@ const shards=(x,y,s,n,vx=0)=>{for(let k=0;k<n&&parts.length<150&&!calm.matches;k
 function blow(x,y,rr,d){if(!fast){sfx.boom();shake=calm.matches?0:Math.max(shake,6);rings.push({x,y,r:rr,l:1})}
  b.grid.forEach((q,i)=>{if(!q)return;const[a,c]=cellXY(i),nx=clamp(x,a,a+BW),ny=clamp(y,c,c+BH);if(Math.hypot(nx-x,ny-y)<rr)hurt(i,null,d,true)})}
 let dirty=false,rings=[],husks=[],gust=0;
-function near(o){let bd=1e9,t=null;b.grid.forEach((q,i)=>{if(!q)return;const[x,y]=cellXY(i),dx=x+BW/2-o.x,dy=y+BH/2-o.y,d=dx*dx+dy*dy;if(d<bd){bd=d;t=[dx,dy]}});return t}
-function power(){let any=false;for(const o of[...balls]){if(o.used||!BALL[o.t].tap)continue;o.used=any=true;const s=Math.hypot(o.vx,o.vy),a=Math.atan2(o.vy,o.vx);
-  if(o.t==='split')for(const k of[-.4,.4])balls.push({...o,vx:Math.cos(a+k)*s,vy:Math.sin(a+k)*s,tr:[]});
-  if(o.t==='bomb')blow(o.x,o.y,78,4+2*(run.floor-1)+(o.d||0));
-  if(o.t==='seek'){const t=near(o);if(t){const l=Math.hypot(...t)||1;o.vx=t[0]/l*s;o.vy=t[1]/l*s}}}
- if(any&&!fast)sfx.zap()}
+function near(o,skip){let bd=1e9,t=null;b.grid.forEach((q,i)=>{if(!q||i===skip)return;const[x,y]=cellXY(i),dx=x+BW/2-o.x,dy=y+BH/2-o.y,d=dx*dx+dy*dy;if(d<bd){bd=d;t=[dx,dy]}});return t}
+// after every hit, a ball with a power may set it off. Split-off balls can't split again.
+function power(o){const c=BALL[o.t].ch;if(!c||o.kid||rnd()>=c)return;const s=Math.hypot(o.vx,o.vy),a=Math.atan2(o.vy,o.vx);
+ if(o.t==='split'){if(balls.length>=40)return;const k=rnd()<.5?-.45:.45;balls.push({...o,kid:true,vx:Math.cos(a+k)*s,vy:Math.sin(a+k)*s,tr:[]})}
+ if(o.t==='bomb')blow(o.x,o.y,78,4+2*((run?.floor||1)-1)+(o.d||0));
+ if(o.t==='seek'){const t=near(o,o.hit);if(!t)return;const l=Math.hypot(...t)||1;o.vx=t[0]/l*s;o.vy=t[1]/l*s}
+ if(!fast&&phase!=='title'){if(o.t!=='bomb')rings.push({x:o.x,y:o.y,r:24,l:1});if(time-(sfx.z||0)>.06){sfx.z=time;sfx.zap()}}}
 // one move of one ball. dry runs (the aim line) pass on=false and hurt nothing.
 function advance(o,h,on){
  const rr=o.r;o.x+=o.vx*h;o.y+=o.vy*h;let ev=0;
@@ -206,7 +207,7 @@ function step(dt){
   if(fly>13)o.vy+=(fly-12)*260*dt;
   let s=Math.hypot(o.vx,o.vy)||1;const v=V*hurry;if(Math.abs(o.vy)<v*.13)o.vy=(o.vy<0?-1:1)*v*.13;s=Math.hypot(o.vx,o.vy);o.vx*=v/s;o.vy*=v/s;
   const N=Math.max(1,Math.ceil(v*dt/4)),h=dt/N;
-  for(let k=0;k<N;k++){advance(o,h,true);
+  for(let k=0;k<N;k++){if(advance(o,h,true)===3)power(o);
    if(o.y>H-14&&o.vy>0){if(phase!=='title'&&saves<3*cnt(run.ten,t=>t.id==='net')){saves++;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}o.dead=true;break}}}
  balls=fly>16?[]:balls.filter(o=>!o.dead)} // a shot never lasts more than 16 seconds
 function path(a,len){const o=mkBall({t:'plain'},a),out=[];out.hit=null;let d=0,turns=0;while(d<len&&o.y<H-14){const e=advance(o,4/V,false);d+=4;if(e===3&&!out.hit)out.hit=[o.hit,o.x,o.y];if(e&&++turns>5)break;if(d%14<4)out.push(o.x,o.y)}return out}
@@ -294,7 +295,7 @@ function draw(dt){
  for(const o of balls){ // the smear is the ball's real path over the last few frames
   o.tr.push(o.x,o.y);if(o.tr.length>14)o.tr.splice(0,2);
   if(!calm.matches){g.strokeStyle=o.t==='plain'?acc:BALL[o.t].c;g.lineCap='round';for(let k=2;k<o.tr.length;k+=2){g.globalAlpha=k/o.tr.length*.4;g.lineWidth=o.r*1.7*(k/o.tr.length);g.beginPath();g.moveTo(o.tr[k-2],o.tr[k-1]);g.lineTo(o.tr[k],o.tr[k+1]);g.stroke()}g.globalAlpha=1}
-  orb(o.x,o.y,o.r,o.gone>5?'plain':o.t,o.used)}
+  orb(o.x,o.y,o.r,o.gone>5?'plain':o.t)}
  g2(g,.4,.4,W-.8,H-.8,20);g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=.8;g.stroke();
  g.restore()}
 
@@ -307,9 +308,8 @@ function goo(ax,ay,ar,bx,by,br,z){
  g.lineJoin='round';g.fillStyle='#1f2023';g.save();g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=18*z;g.shadowOffsetY=7*z;for(const q of p)g.fill(q);g.restore();
  g.lineWidth=2;g.strokeStyle='#73757c';for(const q of p)g.stroke(q);
  const l=g.createLinearGradient(0,ay-ar,0,Math.max(ay+ar,by+br));l.addColorStop(0,'#5b5d64');l.addColorStop(.16,'#2f3034');l.addColorStop(.7,'#1f2023');l.addColorStop(1,'#101012');g.fillStyle=l;for(const q of p)g.fill(q)}
-function orb(x,y,r,t,used){const l=g.createRadialGradient(x-r*.3,y-r*.42,r*.1,x,y,r*1.05);l.addColorStop(0,'#fff');l.addColorStop(.5,BALL[t].c);l.addColorStop(.72,BALL[t].c);l.addColorStop(1,t==='plain'?'#b9bcc6':'rgba(0,0,0,.45)');
- g.globalAlpha=t==='ghost'?.78:1;if(t!=='plain'){g.fillStyle=BALL[t].c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.fillStyle=l;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;
- if(BALL[t].tap&&!used){g.strokeStyle='#fff';g.lineWidth=1.3;g.beginPath();g.arc(x,y,r+2.6,0,7);g.stroke()}}
+function orb(x,y,r,t){const l=g.createRadialGradient(x-r*.3,y-r*.42,r*.1,x,y,r*1.05);l.addColorStop(0,'#fff');l.addColorStop(.5,BALL[t].c);l.addColorStop(.72,BALL[t].c);l.addColorStop(1,t==='plain'?'#b9bcc6':'rgba(0,0,0,.45)');
+ g.globalAlpha=t==='ghost'?.78:1;if(t!=='plain'){g.fillStyle=BALL[t].c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.fillStyle=l;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;}
 let last=0;
 function frame(t){
  requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;
@@ -385,12 +385,12 @@ function calc(){pop(txt('#cc',short(b.p)));pop(txt('#mm',short(b.m)));txt('#hn',
 function hud(){
  if(!run||phase==='title')return;const pl=phase==='play'||phase==='score';
  txt('#bn',phase==='shop'?'Shop':blindName(run.bi));
- txt('#bs',pl&&b.boss?bossText():run.floor>8?`Floor ${run.floor}, endless`:`Floor ${run.floor} of 8`);
+ txt('#bs',pl&&b.boss?bossText():run.floor>8?`Movement ${run.floor}, endless`:`Movement ${run.floor} of 8`);
  roll('#cash',run.money,'$');
  if(b){pop(txt('#nh',b.hands));pop(txt('#nb',run.hp));roll('#pts',b.score);txt('#tgt','of '+fmt(b.target)+' to win');ring(b.score,b.score)}
  tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points for each hit × Mult for each break</p>';
  if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h}strip()}}
-function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 r${TENANT[j.id].r}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}">${ico(TENANT[j.id].i)}<small>${TENANT[j.id].n}</small><em>${TENANT[j.id].d}</em></button>`:'<div class="jk g2 none"><em>Empty room</em></div>'}
+function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 r${TENANT[j.id].r}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}">${ico(TENANT[j.id].i)}<small>${TENANT[j.id].n}</small><em>${TENANT[j.id].d}</em></button>`:'<div class="jk g2 none"><em>Empty slot</em></div>'}
  const e=$('#ten');e.classList.toggle('rows',slots()<6);if(e._h!==h){e._h=h;e.innerHTML=h}}
 let hT=0;function hint(s,ms){if(fast)return;if(s==='Pull back and let go'&&(run?.vol>5||b?.grid.some((q,i)=>q&&i>=7*COLS)))s='';const e=$('#hint');clearTimeout(hT);if(!s||phase==='title'){e.classList.add('hide');return}e.textContent=s;e.classList.remove('hide');if(ms)hT=setTimeout(()=>e.classList.add('hide'),ms)}
 
@@ -405,16 +405,16 @@ addEventListener('scroll',e=>e.target.classList?.contains('scroll')&&edge(e.targ
 const screen=(h,again)=>{const e=$('#screen'),y=again?e.querySelector('.scroll')?.scrollTop:0;e.innerHTML=h;const s=e.querySelector('.scroll');if(again)s.scrollTop=y;else s.classList.add('enter');edge(s)};
 const row=(i,c,n,d,end,cl='')=>`<div class="row ${cl}"><span class="ico g2 ${c}">${i[0]==='<'?i:ico(i)}</span><div><b>${n}</b><p>${d}</p></div>${end}</div>`;
 const SCREEN={
- select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi;return row(['house','building-2','flame'][i],now?'r0':i===2?'tp':'',blindName(i),`Score ${fmt(target(run.floor,i))}. Pays $${[3,4,5][i]}`+(i===2?'<br>'+bossText():''),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':'')}).join('');
-  screen(`<div class="scroll"><h2>Floor ${run.floor}</h2><div class="list g2">${r}</div><p class="ft">Every hit adds Points. Every brick you break adds Mult. They multiply when the shot ends. Don’t let the wall reach the line.</p></div>
-  <div id="acts"><button class="btn round glass" data-a="deck" aria-label="Your flock">${ico('layers')}</button><button class="btn go" data-a="start">Play ${blindName(run.bi).toLowerCase().replace(/^the (.)/,(m,c)=>'the '+c.toUpperCase())}</button></div>`)},
+ select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi;return row(['circle','square','diamond'][i],now?'r0':i===2?'tp':'',blindName(i),`Score ${fmt(target(run.floor,i))}. Pays $${[3,4,5][i]}`+(i===2?'<br>'+bossText():''),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':'')}).join('');
+  screen(`<div class="scroll"><h2>Movement ${run.floor}</h2><div class="list g2">${r}</div><p class="ft">Every hit adds Points. Every brick you break adds Mult. They multiply when the shot ends. Don’t let the wall reach the line.</p></div>
+  <div id="acts"><button class="btn round glass" data-a="deck" aria-label="Your set">${ico('layers')}</button><button class="btn go" data-a="start">Play ${blindName(run.bi).toLowerCase().replace(/^the (.)/,(m,c)=>'the '+c.toUpperCase())}</button></div>`)},
  won(){const w=run.won,t=run.pay.reduce((a,p)=>a+p[1],0);
   screen(`<div class="scroll"><h2>Round beaten</h2><div class="list g2">${run.pay.map((p,i)=>`<div class="row pl seq" style="--i:${i}"><div>${p[0]}</div><b class="num">$${p[1]}</b></div>`).join('')}<div class="row pl seq" style="--i:${run.pay.length}"><div><b>Total</b></div><b class="tot num" id="wt">$0</b></div></div><p class="ft">You scored ${fmt(w.s)} against ${fmt(w.t)}. Interest pays $1 for every $5 you keep. Overkill pays $1 each time you beat the target again.</p></div><div id="acts"><button class="btn go" data-a="cash">Collect $${t}</button></div>`);
   const tk=token,e=$('#wt');let sum=0;e._v=0;run.pay.forEach((p,i)=>{sum+=p[1];const v=sum;setTimeout(()=>{if(tk===token&&phase==='won'){sfx.coin(i);roll(e,v,'$',200)}},620+i*230)})},
  shop(again){const s=run.shop,r=(g,l)=>{const o=good(g);return row(o.i,o.c,o.n,o.d,g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`,g.sold?'gone':'')};
-  screen(`<div class="scroll"><div class="list g2">${s.it.map((g,i)=>r(g,'it'+i)).join('')}</div><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>r(g,'pk'+i)).join('')}</div>${run.perkOffer?`<div class="hd">Home improvement</div><div class="list g2">${r({t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor},'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each floor.</p>`:''}</div>
-  <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your flock, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true)},
- over(){screen(`<div class="scroll"><h2>${run.why}</h2><div class="list g2">${[['Reached','Floor '+run.lost],['Score',fmt(b.score)+' of '+fmt(b.target)],['Best shot',fmt(run.best)],['Bricks broken',fmt(run.broke)],['Your record shot',fmt(best.volley)]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div></div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="pickh">New run</button></div>`)}};
+  screen(`<div class="scroll"><div class="list g2">${s.it.map((g,i)=>r(g,'it'+i)).join('')}</div><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>r(g,'pk'+i)).join('')}</div>${run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${r({t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor},'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each movement.</p>`:''}</div>
+  <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your set, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true)},
+ over(){screen(`<div class="scroll"><h2>${run.why}</h2><div class="list g2">${[['Reached','Movement '+run.lost],['Score',fmt(b.score)+' of '+fmt(b.target)],['Best shot',fmt(run.best)],['Bricks broken',fmt(run.broke)],['Your record shot',fmt(best.volley)]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div></div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="pickh">New run</button></div>`)}};
 function title(){
  token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;for(let r=0;r<6;r++)fillRow(r);for(const q of b.grid)if(q)q.hp=1+ri(3);botT=.5;
  const sv=store.get('run3',null);$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<button class="btn round glass" data-a="coll" aria-label="Collection">${ico('trophy')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button>`}
@@ -434,25 +434,25 @@ addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
 const bts=h=>`<div class="bts">${h}</div>`;
 const alertPop=(t,m)=>open(`<h3>${t}</h3><p class="lead">${m}</p>${bts('<button class="btn go" data-a="close">OK</button>')}`,{alert:1});
 function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
- open(`<div class="who"><span class="ico g2 r${o.r}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} tenant</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Move out for $${sellPrice(j)}</button>`)}`)}
-function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your flock</div><em>${run.flock.length} balls</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button>
+ open(`<div class="who"><span class="ico g2 r${o.r}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} force</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
+function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your set</div><em>${run.flock.length} balls</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button>
  <button class="row" data-a="opt" data-k="sound" role="switch" aria-checked="${opt.sound}"><span class="ico g2 tp">${ico('volume-2')}</span><div>Sound</div><i class="sw ${opt.sound?'on':''}"></i></button><button class="row" data-a="opt" data-k="quick" role="switch" aria-checked="${opt.quick}"><span class="ico g2 r2">${ico('fast-forward')}</span><div>Fast scoring</div><i class="sw ${opt.quick?'on':''}"></i></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
 function deckPop(){const m={};run.flock.forEach(o=>{const k=o.t+(o.d||0);(m[k]||(m[k]={o,n:0})).n++});
- open(`<h3>Your flock</h3><p class="lead">${run.flock.length} balls, fired in this order.</p><div class="strip">${run.flock.map(o=>dot(o)).join('')}</div><div class="scroll">${Object.values(m).map(({o,n})=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}${n>1?' × '+n:''}</b><p>${BALL[o.t].t}${o.d?'. Trained, +'+o.d+' damage':''}</p></div></div>`).join('')}</div>`)}
-function collPop(){const ks=Object.keys(TENANT);open(`<h3>Collection</h3><p class="lead">${best.seen.length} of ${ks.length} tenants met. Best shot ${fmt(best.volley)}. ${best.floor?'Highest floor beaten '+best.floor:'No floor beaten yet'}.</p><div class="scroll">${ks.map(k=>{const o=TENANT[k],y=best.seen.includes(k);return row(y?o.i:'lock',y?'r'+o.r:'tn',y?o.n:'Not met yet',y?o.d:['Common','Uncommon','Rare'][o.r]+' tenant','',y?'':'dimrow')}).join('')}</div>`)}
-function housePop(){open(`<h3>Choose a house</h3><div class="scroll">${Object.entries(HOUSE).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'r0':'tn',o.n,y?o.d:`Beat floor ${o.f} to unlock`,y?`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`)}
-const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. Your whole flock follows the same line. Slide back up to cancel.'],['layers','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Tap to use powers','Balls with a white ring do something when you tap mid flight.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['users','Fill your rooms','Between rounds, buy balls and take in tenants who bend the scoring. They score in order, so add Mult before you multiply it.']].map((r,i)=>row(r[0],['r0','ti','k2','tp','tg'][i],r[1],r[2],'')).join('')}</div>`);
+ open(`<h3>Your set</h3><p class="lead">${run.flock.length} balls, fired in this order.</p><div class="strip">${run.flock.map(o=>dot(o)).join('')}</div><div class="scroll">${Object.values(m).map(({o,n})=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}${n>1?' × '+n:''}</b><p>${BALL[o.t].t}${o.d?'. Strengthened, +'+o.d+' damage':''}</p></div></div>`).join('')}</div>`)}
+function collPop(){const ks=Object.keys(TENANT);open(`<h3>Collection</h3><p class="lead">${best.seen.length} of ${ks.length} forces found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest movement beaten '+best.floor:'No movement beaten yet'}.</p><div class="scroll">${ks.map(k=>{const o=TENANT[k],y=best.seen.includes(k);return row(y?o.i:'lock',y?'r'+o.r:'tn',y?o.n:'Not found yet',y?o.d:['Common','Uncommon','Rare'][o.r]+' force','',y?'':'dimrow')}).join('')}</div>`)}
+function housePop(){open(`<h3>Choose a mode</h3><div class="scroll">${Object.entries(HOUSE).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'r0':'tn',o.n,y?o.d:`Beat movement ${o.f} to unlock`,y?`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`)}
+const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. Your whole set follows the same line. Slide back up to cancel.'],['layers','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','A Splitter, Burst or Seeker has a chance to go off every time it hits a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['planet','Collect forces','Between rounds, buy balls and forces that bend the scoring. They score in order, so add Mult before you multiply it.']].map((r,i)=>row(r[0],['r0','ti','k2','tp','tg'][i],r[1],r[2],'')).join('')}</div>`);
 let opts=[];
 function openPack(k){
  if(k==='gym'){opts=shuffle(run.flock.slice()).slice(0,4).map(o=>({t:'gym',o}));
-  open(`<h3>Gym session</h3><p class="lead">Choose a ball to do +2 damage for good.</p><div class="scroll">${opts.map(({o},i)=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}</b><p>${dmg(o)} to ${dmg(o)+2} damage</p></div><button class="get" data-a="take" data-i="${i}">Train</button></div>`).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true});return}
+  open(`<h3>Strength pack</h3><p class="lead">Choose a ball to do +2 damage for good.</p><div class="scroll">${opts.map(({o},i)=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}</b><p>${dmg(o)} to ${dmg(o)+2} damage</p></div><button class="get" data-a="take" data-i="${i}">Boost</button></div>`).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true});return}
  const ks=k==='tenant'?[rollTenant()]:shuffle(k==='plan'?[0,1,2,3]:Object.keys(BALL).slice(1)).slice(0,k==='plan'?2:3);if(k==='tenant')ks.push(rollTenant(ks));opts=ks.map(q=>({t:k,k:q}));
  open(`<h3>${PACK[k].n}</h3><p class="lead">Choose one.</p><div class="scroll">${opts.map((q,i)=>{const o=good(q);return row(o.i,o.c,o.n,o.d,`<button class="get" data-a="take" data-i="${i}">Take</button>`)}).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true})}
 function land(from,t){const to=t==='tenant'?$('#ten').children[run.ten.length-1]:t==='ball'||t==='gym'?$('#fk'):t==='plan'?($('#lv').offsetWidth?$('#lv'):$('#blind')):t==='perk'?$('#blind'):null;if(!to||!from)return;if(t==='tenant')to.classList.add('wait');flyTo(from.r,to,{html:from.h,cls:'tile '+from.c,ms:460,done:()=>{if(t==='tenant'){to.classList.remove('wait');bump0(to,'hit')}sfx.load()}})}
 const bump0=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
 const lift=e=>{const q=e?.closest('.row')?.querySelector('.ico');return q&&{r:q.getBoundingClientRect(),h:q.innerHTML,c:q.className.replace('ico','').trim()}};
 function take(i){const o=opts[i],from=lift($(`#panel [data-i="${i}"]`));if(o.t==='gym')o.o.d=(o.o.d||0)+2;
- else if(o.t==='tenant'){if(run.ten.length>=slots()){$('#panel .lead').textContent='No room for another tenant.';return}addTenant(o.k)}
+ else if(o.t==='tenant'){if(run.ten.length>=slots()){$('#panel .lead').textContent='No slot for another force.';return}addTenant(o.k)}
  else if(o.t==='plan')run.lv[o.k]++;else if(o.t==='ball')run.flock.push(ball(o.k));
  sfx.buy();close();land(from,o.t);save()}
 
@@ -466,7 +466,7 @@ const ACT={
  deck(){deckPop()},help(){helpPop()},
  opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']()},
  start(){startRound()},
- cash(){cashOut();if(run.beat){setPhase('shop');save();run.beat=false;alertPop('You beat the house','All eight floors are down. Keep going in endless, where targets climb fast.')}else{setPhase('shop');save()}},
+ cash(){cashOut();if(run.beat){setPhase('shop');save();run.beat=false;alertPop('You made it through','All eight movements are done. Keep going in endless, where targets climb fast.')}else{setPhase('shop');save()}},
  next(){goSelect()},
  roll(){if(run.money<run.shop.roll)return;run.money-=run.shop.roll;run.shop.roll++;stock(false);sfx.toss();hud();SCREEN.shop();save()},
  buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);save()}},
@@ -477,9 +477,9 @@ take(e){take(+e.dataset.i)}};
 let event=null;
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;wake();if(t.ariaDisabled==='true'){ui.no();bump0(t,'nope');return}if(t.dataset.a==='close'&&popLock&&e.target.id==='scrim')return;event=e;if(t.dataset.a!=='opt'&&!(t.dataset.a==='menu'&&phase==='score'))ui[KIND[t.dataset.a]||'tap']();ACT[t.dataset.a]?.(t)});
 
-/* aiming: pull back from anywhere that isn't a button, or tap to set off powers */
+/* aiming: pull back from anywhere that isn't a button */
 $('#app').addEventListener('pointerdown',e=>{wake();if(phase==='score'){rush=true;return}if(phase!=='play'||paused||e.target.closest('[data-a]'))return;$('#intro').classList.remove('on');
- if(!canAim()){power();return}if(pull)return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
+ if(!canAim()||pull)return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
 addEventListener('pointermove',e=>{if(pull?.id!==e.pointerId)return;pull.dx=e.clientX-pull.x;pull.dy=e.clientY-pull.y;
  const n=aimed()?Math.round(aimOf()/.07):null;if(n!==pull.n){if(n!=null&&e.timeStamp-(pull.t||0)>28){ui.tick(Math.min(1,Math.hypot(pull.dx,pull.dy)/160));pull.t=e.timeStamp}pull.n=n}});
 const release=()=>{const[x,y]=pullAt();snap={x:x-LX,y:y-LY,t:0};pull=null};
@@ -490,7 +490,7 @@ let key=0;
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if($('#pop').classList.contains('on')){if(!popLock)close()}else if(run)ACT.menu();return}
  if(phase!=='play'||paused)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(!canAim())return;key=clamp(key+(e.key==='ArrowLeft'?-.05:.05),-1.3,1.3);pull={id:'key',dx:-Math.sin(key)*110,dy:Math.cos(key)*110}}
- if(e.key===' '&&!e.target.closest('button')){e.preventDefault();if(pull&&canAim()){release();shoot(key)}else power()}});
+ if(e.key===' '&&!e.target.closest('button')){e.preventDefault();if(pull&&canAim()){release();shoot(key)}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(phase==='play'&&!$('#pop').classList.contains('on'))menuPop()}});
 
 /* ---------- saving ---------- */
@@ -511,7 +511,7 @@ window.BH={get s(){return{run,b,phase,balls,fire,best}},tenantPop,openPack,shoot
  sim(n=10,o={}){fast=true;const res=[];
   for(let q=0;q<n;q++){makeRun(o.house);let T=0,end='',vs=[],hs=[];
    while(run.floor<9){phase='play';balls=[];fire=null;makeRound();let r;
-    for(;;){for(const c of b.grid)if(c)c.t=1;let t=0,tap=.35+rnd()*.5;shoot(botShot());while(!wantPlay){step(1/60);t+=1/60;if(tap&&t>tap){tap=0;power()}}
+    for(;;){for(const c of b.grid)if(c)c.t=1;let t=0;shoot(botShot());while(!wantPlay){step(1/60);t+=1/60;}
      T+=t+3;wantPlay=false;vs.push(b.n);hs.push(b.hits);const sc=b.score,hp=run.hp,h=b.hands;cashIn();
      if(b.score>=b.target){r='win';break}if(b.hands<=0||run.hp<=0){end=run.hp<=0?'wall':'shots';break}}
     if(r!=='win')break;cashOut();
