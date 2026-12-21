@@ -326,31 +326,55 @@ function frame(t){
 /* ---------- sound ---------- */
 let ac=null,bus=null,hiss=null;
 function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
-  const c=ac.createDynamicsCompressor(),wet=ac.createGain(),rev=ac.createConvolver(),n=Math.round(ac.sampleRate*.55),ir=ac.createBuffer(2,n,ac.sampleRate);
-  for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<n;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/n,3.2)}
-  rev.buffer=ir;wet.gain.value=.13;bus=ac.createGain();bus.connect(c);bus.connect(rev);rev.connect(wet).connect(c);c.connect(ac.destination);
+  // everything runs through a warm desk: a little body added, the fizz taken off, and a small wooden room
+  const c=ac.createDynamicsCompressor(),low=ac.createBiquadFilter(),top=ac.createBiquadFilter(),wet=ac.createGain(),rev=ac.createConvolver(),n=Math.round(ac.sampleRate*.2),ir=ac.createBuffer(2,n,ac.sampleRate);
+  for(let k=0;k<2;k++){const d=ir.getChannelData(k);let y=0;for(let i=0;i<n;i++){y+=((rnd()*2-1)-y)*.22;d[i]=y*Math.pow(1-i/n,3)*2}}
+  c.threshold.value=-18;c.ratio.value=8;c.attack.value=.002;c.release.value=.12;
+  low.type='peaking';low.frequency.value=230;low.Q.value=.8;low.gain.value=4;top.type='lowpass';top.frequency.value=4200;top.Q.value=.5;
+  rev.buffer=ir;wet.gain.value=.16;bus=ac.createGain();bus.connect(low).connect(top);top.connect(c);top.connect(rev);rev.connect(wet).connect(c);{const out=ac.createGain();out.gain.value=.72;c.connect(out).connect(ac.destination)}
   hiss=ac.createBuffer(1,Math.round(ac.sampleRate*.4),ac.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=rnd()*2-1}
  if(ac.state!=='running')ac.resume().catch(()=>{})}
-const env=(v,d,at)=>{const q=ac.createGain(),t=ac.currentTime+at;q.gain.setValueAtTime(.0001,t);q.gain.exponentialRampToValueAtTime(v,t+.004);q.gain.exponentialRampToValueAtTime(.0001,t+d);q.connect(bus);return[q,t]};
-const note1=(f,d,ty='sine',v=.12,f2,at=0)=>{if(fast||!opt.sound||!ac)return;const o=ac.createOscillator(),[q,t]=env(v,d,at);o.type=ty;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(q);o.start(t);o.stop(t+d+.02)};
-const air=(f,d,v,f2,w=1.2,at=0)=>{if(fast||!opt.sound||!ac)return;const o=ac.createBufferSource(),p=ac.createBiquadFilter(),[q,t]=env(v,d,at);o.buffer=hiss;p.type='bandpass';p.Q.value=w;p.frequency.setValueAtTime(f,t);if(f2)p.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(p).connect(q);o.start(t,rnd()*.05);o.stop(t+d+.02)};
-const tone=(...a)=>{if(phase!=='title')note1(...a)};
-// interface sounds: short, soft and wooden, one for each kind of control
+const quiet=()=>fast||!opt.sound||!ac;
+const env=(v,d,at,a=.0015)=>{const q=ac.createGain(),t=ac.currentTime+at;q.gain.setValueAtTime(.0001,t);q.gain.exponentialRampToValueAtTime(v,t+a);q.gain.exponentialRampToValueAtTime(.0001,t+d);q.connect(bus);return[q,t]};
+// one ringing part, sliding from f to f2 in the first moments
+const hum=(f,d,v,at=0,f2,slide=d,a)=>{if(quiet())return;const o=ac.createOscillator(),[q,t]=env(v,d,at,a);o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+slide);o.connect(q);o.start(t);o.stop(t+d+.02)};
+const air=(f,d,v,f2,w=1.2,at=0,type='bandpass',a)=>{if(quiet())return;const o=ac.createBufferSource(),p=ac.createBiquadFilter(),[q,t]=env(v,d,at,a);o.buffer=hiss;p.type=type;p.Q.value=w;p.frequency.setValueAtTime(f,t);if(f2)p.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(p).connect(q);o.start(t,rnd()*.05);o.stop(t+d+.02)};
+// the thock: a deep body that drops into place, a hollow knock above it and a dull contact, never quite the same twice
+const thock=(f=210,v=.4,at=0,d=.115)=>{f*=.98+rnd()*.04;v*=.9+rnd()*.2;hum(f*1.75,d,v,at,f,.016);hum(f*2.71,d*.42,v*.3,at);air(f*3.4,.028,v*.75,null,2.2,at);air(1500,.007,v*.5,null,.6,at,'lowpass',.0008)};
+// a struck wooden bar, for anything with a tune
+const bar=(f,v=.2,at=0,d=.26)=>{hum(f,d,v,at);hum(f*3.93,d*.2,v*.2,at);air(1300,.008,v*.7,null,.6,at,'lowpass',.0008)};
+// interface sounds: well made keys, each with its own weight
 const ui={
- tap(){air(2600,.03,.16,1500,2);note1(720,.05,'sine',.09,560)},
- go(){air(2200,.03,.14,1400,2);note1(523,.13,'sine',.13);note1(784,.2,'sine',.12,null,.055)},
- open(){air(1500,.14,.05,3600,.9);note1(440,.1,'sine',.09,600)},
- back(){air(2400,.12,.045,1100,.9);note1(560,.1,'sine',.09,390)},
- on(){air(2800,.025,.16,1800,2);note1(660,.07,'sine',.1);note1(990,.1,'sine',.09,null,.045)},
- off(){air(2000,.025,.16,1300,2);note1(660,.07,'sine',.1);note1(440,.1,'sine',.09,null,.045)},
- no(){note1(196,.09,'sine',.16,150);note1(196,.11,'sine',.14,140,.09)},
- tick(p=0){air(3000+p*1800,.014,.1,null,4)}};
+ tap(){thock(235,.34)},
+ go(){thock(165,.46,0,.11);thock(247,.26,.07)},
+ open(){thock(196,.3);thock(262,.18,.055,.06)},
+ back(){thock(262,.22,0,.06);thock(175,.32,.05)},
+ on(){thock(208,.28);thock(311,.26,.06,.07)},
+ off(){thock(277,.24);thock(185,.3,.06)},
+ no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
+ tick(p=0){hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
 const KIND={start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',coll:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
-const sfx={hit:n=>{if(time-sfx.t<.03)return;sfx.t=time;tone(262*note(Math.min(Math.floor(n/3),16)),.11,'triangle',.1)},t:0,brk:n=>tone(392*note(Math.min(n,14)),.22,'triangle',.17),wall:()=>tone(210,.04,'sine',.03),fling:()=>{air(500,.26,.22,2600,.8);tone(150,.16,'sine',.2,75)},load:()=>tone(300,.05,'sine',.07,380),near:()=>{tone(784,.14,'sine',.12);tone(1175,.3,'sine',.12,null,.09)},coin:n=>{tone(1047*semi(n*2),.09,'sine',.1);tone(1568*semi(n*2),.16,'sine',.07,null,.03)},clank:()=>tone(1250,.1,'square',.03,900),
- card:n=>tone(392*semi(Math.min(n,26)*.75),.12,'triangle',.13),total:h=>[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>setTimeout(()=>tone(262*semi(s),.4,'triangle',.14),i*55)),
- toss:()=>{for(let k=0;k<5;k++)air(1700+rnd()*1500,.03,.14,null,3,k*.045)},zap:()=>{air(900,.2,.12,4200,1);tone(420,.16,'sine',.12,1050)},boom:()=>{air(420,.38,.4,70,.7);tone(110,.36,'sine',.3,34)},drop:()=>tone(260,.55,'sine',.18,60),buy:()=>{tone(880,.09,'triangle',.12);setTimeout(()=>tone(1320,.18,'triangle',.12),75)},
- win:()=>[0,4,7,12,16].forEach((s,i)=>setTimeout(()=>tone(330*semi(s),.35,'triangle',.13),i*85)),lose:()=>[7,3,0,-5].forEach((s,i)=>setTimeout(()=>tone(262*semi(s),.4,'triangle',.13),i*140))};
+// a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
+const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
+const on=f=>(...a)=>{if(phase!=='title')f(...a)};
+const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175,220][Math.floor(n/2)%4],.3*ease2(n/3),0,.085)}),
+ brk:on(n=>{thock(138,.34,0,.1);bar(196*note(degree(n)),.16*ease2(n),.004,.2)}),
+ wall:on(()=>thock(165,.1,0,.055)),
+ fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)}),
+ load:on(()=>thock(240,.2,0,.06)),
+ near:on(()=>{bar(294,.2,0,.3);bar(440,.2,.09,.4)}),
+ coin:on(n=>{thock(330,.16,0,.05);bar(392*semi(Math.min(n,6)*2),.14,.012,.2)}),
+ clank:on(()=>{thock(290,.34,0,.07);bar(440,.12,.02,.16)}),
+ card:on(n=>{thock(185,.18,0,.06);bar(220*semi(Math.min(n,12)*.75),.17,0,.2)}),
+ total:on(h=>{thock(110,.5,0,.15);[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>bar(196*semi(s),.19,i*.055,.5))}),
+ toss:on(()=>{for(let k=0;k<5;k++)thock(190+k*22,.2,k*.05,.055)}),
+ zap:on(()=>{thock(175,.22,0,.06);thock(220,.2,.045,.06);thock(294,.18,.09,.07)}),
+ boom:on(()=>{hum(150,.34,.6,0,46,.12);air(420,.26,.5,90,.7,0,'lowpass');thock(98,.4,0,.16)}),
+ drop:on(()=>{hum(210,.42,.36,0,62);thock(104,.36,.04,.14)}),
+ buy:on(()=>{thock(175,.4,0,.1);bar(349,.15,.06,.24)}),
+ win:on(()=>{thock(131,.4,0,.12);[0,4,7,12,16].forEach((s,i)=>bar(220*semi(s),.19,i*.085,.42))}),
+ lose:on(()=>{[7,3,0,-5].forEach((s,i)=>bar(233*semi(s),.19,i*.14,.45));thock(98,.34,.42,.16)})};
 
 /* ---------- interface ---------- */
 const dot=(o,c='')=>`<i class="orb ${c}" style="--c:${BALL[o.t].c}">${o.d?'+'+o.d:''}</i>`;
