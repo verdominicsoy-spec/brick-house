@@ -1,5 +1,5 @@
 // Carom: colours, balls, forces (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.1'; // shown on the title screen. Raise it with every update
+const VERSION='1.2'; // shown on the title screen. Raise it with every update
 const COL=[{n:'Slate',c:'#97979d',ink:'#17171a'},{n:'Cherry',c:'#b25260',ink:'#fff'},{n:'Amber',c:'#d6a25c',ink:'#2a1700'},{n:'Teal',c:'#77a9af',ink:'#00262c'}];
 // special bricks that turn up in the wall
 const ENH={

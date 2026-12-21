@@ -525,6 +525,9 @@ function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
  if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay()}
  else if(p==='won'&&run.pay){b={score:run.won.s,target:run.won.t,hands:0,grid:[]};pot();setPhase('won')}
  else if(p==='shop'&&run.shop)setPhase('shop');else goSelect()}
+// a wide safe area down one side means there's a column there that buttons can live in
+function rail(){const c=document.documentElement,q=getComputedStyle($('#probe')),r=parseFloat(q.paddingRight),l=parseFloat(q.paddingLeft),on=Math.max(r,l)>=60&&innerHeight>=500;c.classList.toggle('rail',on);c.classList.toggle('left',on&&l>r)}
+rail();addEventListener('resize',rail);new ResizeObserver(rail).observe($('#probe'),{box:'border-box'}); // the safe area can arrive after the page does
 new ResizeObserver(()=>{lay()}).observe($('#board'));
 
 function boot(d){setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}

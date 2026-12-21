@@ -241,6 +241,25 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 @media(min-width:640px) and (min-aspect-ratio:1/1) and (max-height:540px){#hud{gap:8px}#score{padding:10px 14px;gap:6px 12px}#ring{width:60px;height:60px}#pct{font-size:14px}#pts{font-size:28px}#tgt{font-size:13px}#calc{padding-top:6px}#cm{font-size:24px}.jk{flex-basis:48px;--r:13px;font-size:26px}#lv{display:none!important}.scr:not(.won) #blind b,#blind b{font-size:22px}#title h1{font-size:54px}#title p{font-size:17px}h2{font-size:28px}}
 .scr #calc,.scr #stats{display:none}
 .shop #score{display:none}
+/* iPhone Duo keeps the clock and battery in a column down one side. Its own apps hang their buttons under them, so this does too */
+.rail{--rr:calc(var(--sr) - 60px);--rl:auto;--rt:124px;--rb:max(24px,var(--sb))}
+.rail.left{--rr:auto;--rl:calc(var(--sl) - 60px)}
+.rail #app{padding-right:calc(var(--sr) + 4px)}.rail.left #app{padding-right:calc(var(--sr) + 14px);padding-left:calc(var(--sl) + 4px)}
+.rail #top>.round,.rail #stats,.rail #bank,.rail #title .btn.round,.rail #acts .round,.rail #acts [data-a=roll]{position:fixed;right:var(--rr);left:var(--rl);width:48px;margin:0;z-index:3}
+.rail #top>.round,.rail #title .btn.round{top:var(--rt);height:48px;min-height:0}.rail #title .btn.round[data-a=help]{top:calc(var(--rt) + 60px)}
+.rail #top{min-height:44px}.rail #blind b{font-size:26px!important;letter-spacing:-.022em}.rail #cash{font-size:26px}
+.rail #stats{top:calc(var(--rt) + 60px);flex-direction:column;gap:10px;padding:13px 0 12px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
+.rail #stats b{flex-direction:column;gap:3px;font-size:20px}.rail #stats svg{font-size:18px}.rail #stats span{font-size:12px;margin-top:1px}
+.rail #bank{bottom:var(--rb);height:auto;min-width:0;max-height:calc(100% - var(--rt) - 232px - var(--rb));flex-direction:column;gap:5px;padding:15px 0;border-radius:24px}
+.rail #bank::after{inset:-4px 0}.rail #bank .orb{width:auto;min-height:0}
+.rail #stage{gap:0}.rail .title #stage{gap:10px}
+.rail #acts .round{bottom:var(--rb);height:48px;min-height:0}
+.rail #acts [data-a=roll]{bottom:calc(var(--rb) + 60px);height:68px;min-height:0;padding:0;border-radius:24px;flex-direction:column;gap:4px;font-size:16px}.rail #acts [data-a=roll] svg{font-size:20px}
+.rail #acts .go{max-width:none}
+.rail #score{padding-right:12px;gap:10px}.rail #pts{font-size:24px}.rail #cm{font-size:21px;gap:6px}.rail #cm div{min-width:40px}
+@media not all and (min-width:640px) and (min-aspect-ratio:1/1){.rail #pop{padding-right:calc(var(--sr) + 4px)}.rail.left #pop{padding-right:8px;padding-left:calc(var(--sl) + 4px)}}
+@media(min-width:640px) and (min-aspect-ratio:1/1){.rail .live #app,.rail .title #app{grid-template-columns:minmax(0,1fr) min(47vw,(100vh - 32px)*.79)}.rail #app{max-width:none}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
+@media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 180px - var(--rb))}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--glass:#2a2a30;--blur:none;--dim:#c9c9d0;--card:#1f1f24;--hair:rgba(255,255,255,.35)}#panel,#acts .glass{--glass:#232329;--blur:none}#scrim{background:rgba(0,0,0,.75)}body::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.15s!important;animation-delay:0s!important;animation-name:fade!important;transition:opacity .15s!important}}
 </style>
@@ -331,13 +350,14 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
   <div id="screen"></div>
  </main>
 </div>
+<div id="probe" style="position:fixed;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=e1b44f70f5"></script>
-<script src="game.js?v=e1b44f70f5"></script>
+<script src="data.js?v=e6f70f9146"></script>
+<script src="game.js?v=e6f70f9146"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='e1b44f70f5';let due=false;
+(()=>{const V='e6f70f9146';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
