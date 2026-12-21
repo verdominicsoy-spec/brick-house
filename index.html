@@ -43,6 +43,8 @@ canvas{position:absolute;display:block}
 #bank .orb{height:auto}.ico .orb{width:26px;height:26px}
 .orb.out{transform:scale(.4);opacity:.9}.orb.back{transform:scale(.62);opacity:.3;filter:grayscale(1)}
 .strip{display:grid;grid-template-columns:repeat(8,24px);gap:9px}.strip .orb{width:24px;height:24px}
+/* a haptic cover fills its button, so every button has to be a frame for it */
+:where(button[data-a]){position:relative}
 .title #bank,.scr #bank{display:none}
 #ver{display:none;justify-self:center;font-size:13px;line-height:18px;color:var(--dim)}.title #ver{display:block}
 
@@ -242,23 +244,27 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .scr #calc,.scr #stats{display:none}
 .shop #score{display:none}
 /* iPhone Duo keeps the clock and battery in a column down one side. Its own apps hang their buttons under them, so this does too */
-.rail{--rr:calc(var(--sr) - 60px);--rl:auto;--rt:124px;--rb:max(24px,var(--sb))}
+.rail{--rr:calc(var(--sr) - 60px);--rl:auto;--rt:174px;--rb:calc(var(--sb) + 8px + var(--rx));--rx:0px}
 .rail.left{--rr:auto;--rl:calc(var(--sl) - 60px)}
 .rail #app{padding-right:calc(var(--sr) + 4px)}.rail.left #app{padding-right:calc(var(--sr) + 14px);padding-left:calc(var(--sl) + 4px)}
 .rail #top>.round,.rail #stats,.rail #bank,.rail #title .btn.round,.rail #acts .round,.rail #acts [data-a=roll]{position:fixed;right:var(--rr);left:var(--rl);width:48px;margin:0;z-index:3}
-.rail #top>.round,.rail #title .btn.round{top:var(--rt);height:48px;min-height:0}.rail #title .btn.round[data-a=help]{top:calc(var(--rt) + 60px)}
+.rail #top>.round,.rail #title .btn.round{top:var(--rt);height:48px;min-height:0}.rail #title .btn.round[data-a=help]{top:calc(var(--rt) + 60px)}.rail #title .btn.round[data-a=set]{top:calc(var(--rt) + 120px)}
 .rail #top{min-height:44px}.rail #blind b{font-size:26px!important;letter-spacing:-.022em}.rail #cash{font-size:26px}
 .rail #stats{top:calc(var(--rt) + 60px);flex-direction:column;gap:10px;padding:13px 0 12px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
 .rail #stats b{flex-direction:column;gap:3px;font-size:20px}.rail #stats svg{font-size:18px}.rail #stats span{font-size:12px;margin-top:1px}
-.rail #bank{bottom:var(--rb);height:auto;min-width:0;max-height:calc(100% - var(--rt) - 232px - var(--rb));flex-direction:column;gap:5px;padding:15px 0;border-radius:24px}
+.rail #bank{bottom:var(--rb);height:auto;min-width:0;max-height:calc(100% - var(--rt) - 226px - var(--rb));flex-direction:column;gap:5px;padding:15px 0;border-radius:24px}
 .rail #bank::after{inset:-4px 0}.rail #bank .orb{width:auto;min-height:0}
+.rail #bank:has(.orb:nth-child(11)){display:grid;grid-template-columns:repeat(2,12px);gap:5px 6px;justify-content:center}.rail #bank:has(.orb:nth-child(11)) .orb{width:12px;height:12px}
+.rail #bank:has(.orb:nth-child(23)){grid-template-columns:repeat(3,9px);gap:5px}.rail #bank:has(.orb:nth-child(23)) .orb{width:9px;height:9px}
+.rail #bank:has(.orb:nth-child(40)){grid-template-columns:repeat(4,7px);gap:4px}.rail #bank:has(.orb:nth-child(40)) .orb{width:7px;height:7px}
 .rail #stage{gap:0}.rail .title #stage{gap:10px}
-.rail #acts .round{bottom:var(--rb);height:48px;min-height:0}
-.rail #acts [data-a=roll]{bottom:calc(var(--rb) + 60px);height:68px;min-height:0;padding:0;border-radius:24px;flex-direction:column;gap:4px;font-size:16px}.rail #acts [data-a=roll] svg{font-size:20px}
+.rail #acts .round{bottom:calc(var(--rb) + 5px);height:48px;min-height:0}
+.rail #acts [data-a=roll]{bottom:calc(var(--rb) + 65px);height:68px;min-height:0;padding:0;border-radius:24px;flex-direction:column;gap:4px;font-size:16px}.rail #acts [data-a=roll] svg{font-size:20px}
 .rail #acts .go{max-width:none}
 .rail #score{padding-right:12px;gap:10px}.rail #pts{font-size:24px}.rail #cm{font-size:21px;gap:6px}.rail #cm div{min-width:40px}
 @media not all and (min-width:640px) and (min-aspect-ratio:1/1){.rail #pop{padding-right:calc(var(--sr) + 4px)}.rail.left #pop{padding-right:8px;padding-left:calc(var(--sl) + 4px)}}
-@media(min-width:640px) and (min-aspect-ratio:1/1){.rail .live #app,.rail .title #app{grid-template-columns:minmax(0,1fr) min(47vw,(100vh - 32px)*.79)}.rail #app{max-width:none}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
+@media(display-mode:standalone),(display-mode:fullscreen){.rail{--rx:calc(100% - 100vh)}}
+@media(min-width:640px) and (min-aspect-ratio:1/1){.rail{--rt:124px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail .live #app,.rail .title #app{grid-template-columns:minmax(0,1fr) min(47vw,(100vh - 32px)*.79)}.rail #app{max-width:none}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
 @media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 180px - var(--rb))}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--glass:#2a2a30;--blur:none;--dim:#c9c9d0;--card:#1f1f24;--hair:rgba(255,255,255,.35)}#panel,#acts .glass{--glass:#232329;--blur:none}#scrim{background:rgba(0,0,0,.75)}body::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.15s!important;animation-delay:0s!important;animation-name:fade!important;transition:opacity .15s!important}}
@@ -316,6 +322,9 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <symbol id="i-hourglass" viewBox="0 0 256 256"><path d="M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.08,16.08,0,0,0,6.41,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16,16,0,0,0-6.36-12.77L141.26,128l52.38-39.59A16.05,16.05,0,0,0,200,75.64Z"/></symbol>
 <symbol id="i-layers" viewBox="0 0 256 256"><path d="M220,169.09l-92,53.65L36,169.09A8,8,0,0,0,28,182.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,169.09Z"/><path d="M220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09Z"/><path d="M28,86.91l96,56a8,8,0,0,0,8.06,0l96-56a8,8,0,0,0,0-13.82l-96-56a8,8,0,0,0-8.06,0l-96,56a8,8,0,0,0,0,13.82Z"/></symbol>
 <symbol id="i-lock" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 256 256"><path d="M216,130.16q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></symbol>
+<symbol id="i-vibrate" viewBox="0 0 256 256"><path d="M184,56V200a24,24,0,0,1-24,24H96a24,24,0,0,1-24-24V56A24,24,0,0,1,96,32h64A24,24,0,0,1,184,56Zm24,24a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,208,80Zm32,16a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,240,96ZM48,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,48,80ZM16,96a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,16,96Z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 256 256"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 256 256"><path d="M20,128A76.08,76.08,0,0,1,96,52h99l-3.52-3.51a12,12,0,1,1,17-17l24,24a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L195,76H96a52.06,52.06,0,0,0-52,52,12,12,0,0,1-24,0Zm204-12a12,12,0,0,0-12,12,52.06,52.06,0,0,1-52,52H61l3.52-3.51a12,12,0,1,0-17-17l-24,24a12,12,0,0,0,0,17l24,24a12,12,0,1,0,17-17L61,204h99a76.08,76.08,0,0,0,76-76A12,12,0,0,0,224,116Z"/></symbol>
@@ -353,11 +362,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=e6f70f9146"></script>
-<script src="game.js?v=e6f70f9146"></script>
+<script src="data.js?v=f60c2cecb8"></script>
+<script src="game.js?v=f60c2cecb8"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='e6f70f9146';let due=false;
+(()=>{const V='f60c2cecb8';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

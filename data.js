@@ -1,5 +1,5 @@
 // Carom: colours, balls, forces (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.2'; // shown on the title screen. Raise it with every update
+const VERSION='1.3'; // shown on the title screen. Raise it with every update
 const COL=[{n:'Slate',c:'#97979d',ink:'#17171a'},{n:'Cherry',c:'#b25260',ink:'#fff'},{n:'Amber',c:'#d6a25c',ink:'#2a1700'},{n:'Teal',c:'#77a9af',ink:'#00262c'}];
 // special bricks that turn up in the wall
 const ENH={
@@ -58,7 +58,7 @@ const BOSS={
  dark:{n:'Eclipse',d:'No aim line'},
  gale:{n:'Drift',d:'Every shot bends to one side'},
  miser:{n:'Midnight',d:'One fewer shot'},
- iron:{n:'Weight',d:'Bricks have half as much health again'},
+ iron:{n:'Weight',d:'Bricks have 50% more health'},
  press:{n:'Pressure',d:'The wall drops two rows a shot'},
  half:{n:'Half-life',d:'Only half your balls fire'},
  dud:{n:'Silence',d:''}};

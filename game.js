@@ -8,7 +8,7 @@ const ico=i=>`<svg class="i" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const cnt=(a,f)=>a.filter(f).length;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bh-'+k,JSON.stringify(v))}catch{}}};
-const opt=Object.assign({sound:true,quick:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[]},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);
+const opt=Object.assign({sound:true,haptic:true,quick:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[]},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);
 
 /* ---------- state ---------- */
 let H=446,LY=H-60;const W=400,COLS=8,ROWS=11,LAST=10,BW=45,BH=27,GX=4,GY=5,X0=(W-COLS*BW-(COLS-1)*GX)/2,Y0=26,R=6.5,LX=W/2,LINE=Y0+LAST*(BH+GY)+6;
@@ -352,29 +352,61 @@ const ui={
  on(){thock(208,.28);thock(311,.26,.06,.07)},
  off(){thock(277,.24);thock(185,.3,.06)},
  no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
- tick(p=0){hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
-const KIND={start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',coll:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
+ tick(p=0){buzz(5);hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
+const KIND={start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',erase:'back',coll:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
 // a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
 const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
-const on=f=>(...a)=>{if(phase!=='title')f(...a)};
-const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175,220][Math.floor(n/2)%4],.3*ease2(n/3),0,.085)}),
- brk:on(n=>{thock(138,.34,0,.1);bar(196*note(degree(n)),.16*ease2(n),.004,.2)}),
+const on=(f,ms)=>(...a)=>{if(phase!=='title'){f(...a);if(ms)buzz(ms)}};
+const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175,220][Math.floor(n/2)%4],.3*ease2(n/3),0,.085)},7),
+ brk:on(n=>{thock(138,.34,0,.1);bar(196*note(degree(n)),.16*ease2(n),.004,.2)},10),
  wall:on(()=>thock(165,.1,0,.055)),
- fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)}),
+ fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)},14),
  load:on(()=>thock(240,.2,0,.06)),
- near:on(()=>{bar(294,.2,0,.3);bar(440,.2,.09,.4)}),
+ near:on(()=>{bar(294,.2,0,.3);bar(440,.2,.09,.4)},16),
  coin:on(n=>{thock(330,.16,0,.05);bar(392*semi(Math.min(n,6)*2),.14,.012,.2)}),
- clank:on(()=>{thock(290,.34,0,.07);bar(440,.12,.02,.16)}),
- card:on(n=>{thock(185,.18,0,.06);bar(220*semi(Math.min(n,12)*.75),.17,0,.2)}),
- total:on(h=>{thock(110,.5,0,.15);[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>bar(196*semi(s),.19,i*.055,.5))}),
+ clank:on(()=>{thock(290,.34,0,.07);bar(440,.12,.02,.16)},12),
+ card:on(n=>{thock(185,.18,0,.06);bar(220*semi(Math.min(n,12)*.75),.17,0,.2)},8),
+ total:on(h=>{thock(110,.5,0,.15);[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>bar(196*semi(s),.19,i*.055,.5))},22),
  toss:on(()=>{for(let k=0;k<5;k++)thock(190+k*22,.2,k*.05,.055)}),
  zap:on(()=>{thock(175,.22,0,.06);thock(220,.2,.045,.06);thock(294,.18,.09,.07)}),
- boom:on(()=>{hum(150,.34,.6,0,46,.12);air(420,.26,.5,90,.7,0,'lowpass');thock(98,.4,0,.16)}),
- drop:on(()=>{hum(210,.42,.36,0,62);thock(104,.36,.04,.14)}),
+ boom:on(()=>{hum(150,.34,.6,0,46,.12);air(420,.26,.5,90,.7,0,'lowpass');thock(98,.4,0,.16)},24),
+ drop:on(()=>{hum(210,.42,.36,0,62);thock(104,.36,.04,.14)},30),
  buy:on(()=>{thock(175,.4,0,.1);bar(349,.15,.06,.24)}),
  win:on(()=>{thock(131,.4,0,.12);[0,4,7,12,16].forEach((s,i)=>bar(220*semi(s),.19,i*.085,.42))}),
  lose:on(()=>{[7,3,0,-5].forEach((s,i)=>bar(233*semi(s),.19,i*.14,.45));thock(98,.34,.42,.16)})};
+
+/* ---------- haptics ---------- */
+// ios-haptics 3.4.0, https://github.com/tijnjh/ios-haptics
+/* MIT License Copyright (c) 2025 tijn
+
+Permission is hereby granted, free of
+charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice
+(including the next paragraph) shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE. */
+const{hapticDrag,hapticTrigger}=(()=>{function e(){return typeof navigator>`u`?!1:/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform===`MacIntel`&&navigator.maxTouchPoints>1}function t(t){return!!t&&typeof window<`u`&&e()}function n(){let e=document.createElement(`input`);return e.type=`checkbox`,e.setAttribute(`switch`,``),e.style.position=`absolute`,e.style.margin=`0`,e.addEventListener(`click`,e=>e.stopPropagation()),e}function r(e,t,n){let r=e.style.position,i=getComputedStyle(e).position===`static`;return i&&(e.style.position=`relative`),t.setAttribute(`aria-hidden`,`true`),t.style.position=`absolute`,t.style.inset=`0`,t.append(n),e.append(t),()=>{t.remove(),i&&e.style.position===`relative`&&(e.style.position=r)}}const i=new WeakMap;function a(){}function o(e){if(!t(e))return{trigger:a,destroy:a};let o=i.get(e);if(o)return o;let s=n();if(!(`switch`in s)||s.switch!==!0)return{trigger:a,destroy:a};let c=document.createElement(`div`);c.setAttribute(`data-haptic-drag`,``),Object.assign(c.style,{overflow:`clip`,pointerEvents:`none`,opacity:`0.01`}),s.tabIndex=-1,Object.assign(s.style,{top:`0`,left:`-14%`,width:`400%`,height:`100%`,direction:`ltr`,pointerEvents:`auto`,touchAction:`none`});let l=r(e,c,s),u=new AbortController,{signal:d}=u,f,p=0,m=!1,h=!1,g,_=0;function v(e){m=e,s.style.left=e?`-286%`:`-14%`}function y(){f?.abort(),f=void 0,window.clearTimeout(g),g=void 0}function b(e){if(!e.isTrusted||e.touches.length!==1)return;y(),cancelAnimationFrame(_),s.removeAttribute(`switch`),s.setAttribute(`switch`,``),v(s.checked),p=performance.now(),h=!1,f=new AbortController;let t={signal:f.signal,capture:!0,passive:!0};document.addEventListener(`touchstart`,y,t),document.addEventListener(`visibilitychange`,y,t),window.addEventListener(`blur`,y,t)}function x(){g=void 0,f&&(v(!m),s.getBoundingClientRect(),h=!0)}function S(){if(!f||g!==void 0)return;let e=225-(performance.now()-p);e>0?g=window.setTimeout(x,e):x()}function C(e){(!f||!h||e.type===`touchcancel`||e.touches.length)&&(e.cancelable&&e.preventDefault(),s.removeAttribute(`switch`)),y(),cancelAnimationFrame(_),_=requestAnimationFrame(()=>{s.setAttribute(`switch`,``),v(s.checked)})}s.addEventListener(`touchstart`,b,{passive:!0,signal:d}),s.addEventListener(`touchend`,C,{passive:!1,signal:d}),s.addEventListener(`touchcancel`,C,{passive:!1,signal:d});let w={trigger:S,destroy(){d.aborted||(u.abort(),y(),cancelAnimationFrame(_),l(),i.delete(e))}};return i.set(e,w),w}function s(e){if(!t(e)||e.querySelector(`:scope > [data-haptic-trigger]`))return;let i=document.createElement(`label`);i.setAttribute(`data-haptic-trigger`,``),i.style.touchAction=`manipulation`,i.style.setProperty(`-webkit-tap-highlight-color`,`transparent`);let a=n();Object.assign(a.style,{width:`1px`,height:`1px`,visibility:`hidden`}),r(e,i,a)}return{hapticDrag:o,hapticTrigger:s}})();
+// Safari only taps back while a finger is on a real switch, so clear ones lie over the buttons and the board. Elsewhere, vibrate does it
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,feels=ios||!!navigator.vibrate&&matchMedia('(pointer:coarse)').matches;
+let grip=null,felt=0,due=0;
+function buzz(ms){if(!opt.haptic||!feels||fast)return;const t=performance.now();if(t-felt<60)return;felt=t;if(ios)grip?.trigger();else try{navigator.vibrate(ms)}catch{}}
+const cover=()=>{due=0;document.querySelectorAll(opt.haptic?'button[data-a]':'button[data-k=haptic]').forEach(hapticTrigger)};
+function haptics(){if(!ios)return;if(opt.haptic)grip=grip||hapticDrag($('#board'));else{grip?.destroy();grip=null;document.querySelectorAll('[data-haptic-trigger]').forEach(e=>e.remove())}cover()}
+if(ios)new MutationObserver(()=>{due=due||requestAnimationFrame(cover)}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- interface ---------- */
 const dot=(o,c='')=>`<i class="orb ${c}" style="--c:${BALL[o.t].c}">${o.d?'+'+o.d:''}</i>`;
@@ -398,7 +430,7 @@ function flyTo(from,to,{txt:t='',html='',cls='',ms=420,done}={}){
 // the strip shows who is waiting, who is in the air and who has fallen
 let stripSig='';
 function strip(){const q=fire?fire.q:[],sig=!fire?'':q.length+':'+balls.map(o=>o.k).join();if(sig===stripSig)return;if(fire&&q.length&&stripSig!=='')sfx.load();stripSig=sig;const air=new Set(balls.map(o=>o.k)),w=new Set(q.map(o=>o.k));
- [...$('#bank').children].forEach((e,i)=>{e.className='orb'+(!fire||w.has(i)?'':air.has(i)?' out':' back');e.style.transitionDelay=fire?'0s':i*28+'ms'})}
+ $('#bank').querySelectorAll('.orb').forEach((e,i)=>{e.className='orb'+(!fire||w.has(i)?'':air.has(i)?' out':' back');e.style.transitionDelay=fire?'0s':i*28+'ms'})}
 let inT=0;
 function intro(){const e=$('#intro');e.children[0].textContent=blindName(run.bi);e.children[1].textContent='Score '+fmt(b.target);e.children[2].textContent=b.boss?bossText():'';e.classList.add('on');clearTimeout(inT);const tk=token;inT=setTimeout(()=>{e.classList.remove('on');if(tk===token&&phase==='play'&&canAim()&&!pull)hint('Pull back and let go')},b.boss?2100:1300)}
 const short=v=>v<1e5?fmt(v):v<1e9?(v<1e6?Math.floor(v/1e3)+'K':(Math.floor(v/1e4)/100)+'M'):fmt(v);
@@ -442,7 +474,7 @@ const SCREEN={
 function title(){
  $('#ver').textContent='Version '+VERSION;
  token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;for(let r=0;r<6;r++)fillRow(r);for(const q of b.grid)if(q)q.hp=1+ri(3);botT=.5;
- const sv=store.get('run3',null);$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<button class="btn round glass" data-a="coll" aria-label="Collection">${ico('trophy')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button>`}
+ const sv=store.get('run3',null);$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<button class="btn round glass" data-a="coll" aria-label="Collection">${ico('trophy')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button><button class="btn round glass" data-a="set" aria-label="Settings">${ico('gear')}</button>`}
 
 /* pop-up panels */
 let back=null,popLock=false;
@@ -460,8 +492,10 @@ const bts=h=>`<div class="bts">${h}</div>`;
 const alertPop=(t,m)=>open(`<h3>${t}</h3><p class="lead">${m}</p>${bts('<button class="btn go" data-a="close">OK</button>')}`,{alert:1});
 function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
  open(`<div class="who"><span class="ico g2 r${o.r}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} force</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
-function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your set</div><em>${run.flock.length} balls</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button>
- <button class="row" data-a="opt" data-k="sound" role="switch" aria-checked="${opt.sound}"><span class="ico g2 tp">${ico('volume-2')}</span><div>Sound</div><i class="sw ${opt.sound?'on':''}"></i></button><button class="row" data-a="opt" data-k="quick" role="switch" aria-checked="${opt.quick}"><span class="ico g2 r2">${ico('fast-forward')}</span><div>Fast scoring</div><i class="sw ${opt.quick?'on':''}"></i></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
+function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your set</div><em>${run.flock.length} balls</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
+const flip=(k,c,i,n,d)=>`<button class="row" data-a="opt" data-k="${k}" role="switch" aria-checked="${opt[k]}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${n}</b><p>${d}</p></div><i class="sw ${opt[k]?'on':''}"></i></button>`;
+function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Feel buttons, your aim, and the bricks while a finger rests on the board':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
+const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection and best shot will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
 function deckPop(){const m={};run.flock.forEach(o=>{const k=o.t+(o.d||0);(m[k]||(m[k]={o,n:0})).n++});
  open(`<h3>Your set</h3><p class="lead">${run.flock.length} balls, fired in this order.</p><div class="strip">${run.flock.map(o=>dot(o)).join('')}</div><div class="scroll">${Object.values(m).map(({o,n})=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}${n>1?' × '+n:''}</b><p>${BALL[o.t].t}${o.d?'. Strengthened, +'+o.d+' damage':''}</p></div></div>`).join('')}</div>`)}
 function collPop(){const ks=Object.keys(TENANT);open(`<h3>Collection</h3><p class="lead">${best.seen.length} of ${ks.length} forces found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest movement beaten '+best.floor:'No movement beaten yet'}.</p><div class="scroll">${ks.map(k=>{const o=TENANT[k],y=best.seen.includes(k);return row(y?o.i:'lock',y?'r'+o.r:'tn',y?o.n:'Not found yet',y?o.d:['Common','Uncommon','Rare'][o.r]+' force','',y?'':'dimrow')}).join('')}</div>`)}
@@ -488,8 +522,9 @@ const ACT={
  cont(){const s=store.get('run3',null);s?load(s):housePop()},
  home(){save();back=null;$('#pop').className='';paused=false;setPhase('title')},
  menu(){if(phase!=='score')menuPop()},close(){if(!popLock||event?.target?.id!=='scrim')close()},
- deck(){deckPop()},help(){helpPop()},
- opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']()},
+ deck(){deckPop()},help(){helpPop();if(run)back=menuPop},set(){setPop()},wipe(){wipePop()},
+ erase(){Object.assign(best,{floor:0,volley:0,seen:[]});store.set('best',best);store.set('run3',null);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
+ opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']();if(e.dataset.k==='haptic')haptics()},
  start(){startRound()},
  cash(){cashOut();if(run.beat){setPhase('shop');save();run.beat=false;alertPop('You made it through','All eight movements are done. Keep going in endless, where targets climb fast.')}else{setPhase('shop');save()}},
  next(){goSelect()},
@@ -510,7 +545,7 @@ addEventListener('pointermove',e=>{if(pull?.id!==e.pointerId)return;pull.dx=e.cl
 const release=()=>{const[x,y]=pullAt();snap={x:x-LX,y:y-LY,t:0};pull=null};
 const up=e=>{if(pull?.id!==e.pointerId)return;const go=e.type==='pointerup'&&canAim()&&aimed(),a=aimOf();release();if(go)shoot(a);else if(phase==='play'&&!balls.length&&!fire&&!$('#intro').classList.contains('on'))hint('Pull back and let go')};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
-$('#app').addEventListener('touchmove',e=>{if(!e.target.closest('.scroll'))e.preventDefault()},{passive:false});
+$('#app').addEventListener('touchmove',e=>{if(!e.target.closest('.scroll,[data-haptic-drag]'))e.preventDefault()},{passive:false});
 let key=0;
 addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if($('#pop').classList.contains('on')){if(!popLock)close()}else if(run)ACT.menu();return}
  if(phase!=='play'||paused)return;
@@ -527,7 +562,7 @@ function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
  else if(p==='shop'&&run.shop)setPhase('shop');else goSelect()}
 // a wide safe area down one side means there's a column there that buttons can live in
 function rail(){const c=document.documentElement,q=getComputedStyle($('#probe')),r=parseFloat(q.paddingRight),l=parseFloat(q.paddingLeft),on=Math.max(r,l)>=60&&innerHeight>=500;c.classList.toggle('rail',on);c.classList.toggle('left',on&&l>r)}
-rail();addEventListener('resize',rail);new ResizeObserver(rail).observe($('#probe'),{box:'border-box'}); // the safe area can arrive after the page does
+haptics();rail();addEventListener('resize',rail);new ResizeObserver(rail).observe($('#probe'),{box:'border-box'}); // the safe area can arrive after the page does
 new ResizeObserver(()=>{lay()}).observe($('#board'));
 
 function boot(d){setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}
