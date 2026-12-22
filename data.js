@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.1',NEWS='16 new perks, 6 new balls'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.2',NEWS='Daily run and levels'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
 const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -14,9 +14,9 @@ const BALL={
  plain:{n:'Plain ball',c:'#ffffff',d:1,i:'circle',t:'One damage a hit'},
  heavy:{n:'Heavy ball',c:'#8e8e96',d:3,i:'hammer',t:'Three damage a hit'},
  split:{n:'Split ball',c:'#b0d4b1',d:1,i:'copy-plus',t:'10% chance on a hit to split off another ball',ch:.1},
- bomb:{n:'Bomb ball',$:6,c:'#ba635e',d:1,i:'bomb',t:'8% chance on a hit to blow up everything near it',ch:.08},
+ bomb:{n:'Bomb ball',$:6,c:'#ba635e',d:1,i:'bomb',t:'6% chance on a hit to blow up everything near it',ch:.06},
  seek:{n:'Homing ball',c:'#c48a58',d:2,i:'target',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
- ghost:{n:'Ghost ball',$:8,c:'#dfe6df',d:1,i:'ghost',t:'Flies through the first 3 bricks it hits, hurting each one'},
+ ghost:{n:'Ghost ball',$:7,c:'#dfe6df',d:1,i:'ghost',t:'Flies through the first 2 bricks it hits, hurting each one'},
  rubber:{n:'Bouncy ball',c:'#b7c28b',d:1,i:'repeat',t:'+1 damage every time it bounces off a wall, up to 6'},
  gold:{n:'Gold ball',c:'#bfaf71',d:1,i:'coins',t:'Pays $1 for the first brick it breaks each shot'},
  big:{n:'Giant ball',c:'#c9a78c',d:2,i:'circle',t:'Twice the size. Two damage to every brick it touches'},
@@ -40,21 +40,21 @@ const TENANT={
  solo:{n:'Small shot',i:'speaker-low',r:1,$:6,d:'×3 Mult if a shot breaks 3 bricks or fewer',land:x=>x.n<4&&{x:3}},
  mara:{n:'Big shot',i:'chart-bar',r:1,$:7,d:'×2.5 Mult if a shot breaks 12 or more bricks',land:x=>x.n>11&&{x:2.5}},
  fifth:{n:'Every 6th brick',i:'pulse',r:2,$:8,d:'Every 6th brick in a shot gives ×1.5 Mult',brick:(c,x)=>x.n%6===0&&{x:1.5}},
- wide:{n:'Bigger balls',i:'expand',r:0,$:5,d:'Balls are 50% bigger. +30 Points',land:()=>({p:30})},
+ wide:{n:'Bigger balls',i:'expand',r:0,$:5,d:'Balls are 50% bigger. +6 Mult',land:()=>({m:6})},
  rent:{n:'Bonus pay',i:'coins',r:0,$:5,d:'Pays $4 after every round'},
  bank:{n:'Wall bounces',i:'path',r:0,$:5,d:'+1 Mult for every 3 wall bounces, up to +20',land:x=>x.walls>2&&{m:Math.min(20,Math.floor(x.walls/3))}},
- loft:{n:'Ceiling Points',i:'arrow-line-up',r:0,$:5,d:'Hits after touching the ceiling give +10 Points'},
- sky:{n:'Ceiling Mult',i:'sun',r:1,$:6,d:'+2 Mult every time a ball touches the ceiling, up to +30',land:x=>x.ceil&&{m:Math.min(30,2*x.ceil)}},
+ loft:{n:'Ceiling Points',i:'arrow-line-up',r:0,$:5,d:'Hits after touching the ceiling give +15 Points'},
+ sky:{n:'Ceiling Mult',i:'sun',r:1,$:6,d:'+3 Mult every time a ball touches the ceiling, up to +45',land:x=>x.ceil&&{m:Math.min(45,3*x.ceil)}},
  rally:{n:'Hit counter',i:'gauge',r:1,$:6,d:'+1 Mult for every 5 hits in a shot',land:x=>x.hits>4&&{m:Math.floor(x.hits/5)}},
  rush:{n:'One less shot',i:'metronome',r:1,$:7,d:'×2 Mult, but you get one fewer shot',land:()=>({x:2})},
  tight:{n:'Hidden aim',i:'eye-off',r:1,$:7,d:'×2.5 Mult, but you lose the aim line',land:()=>({x:2.5})},
  twin:{n:'Extra balls',i:'copy',r:1,$:7,d:'Two extra plain balls join every shot'},
  net:{n:'Safety net',i:'arrow-u-up-left',r:1,$:6,d:'The first 3 balls to fall each shot bounce back up'},
- mag:{n:'Magnet',i:'planet',r:2,$:8,d:'Balls curve towards the nearest brick'},
+ mag:{n:'Magnet',i:'planet',r:1,$:6,d:'Balls curve towards the nearest brick. +8 Mult',land:()=>({m:8})},
  drill:{n:'Drill',i:'arrow-fat-right',r:2,$:8,d:'Balls smash straight through any brick they break'},
  mitt:{n:'Extra damage',i:'cube',r:1,$:7,d:'Every ball does +1 damage'},
  last:{n:'Last shot',i:'hourglass',r:1,$:6,d:'×3 Mult on your last shot',land:x=>x.last&&{x:3}},
- open:{n:'First brick',i:'play',r:0,$:4,d:'The first brick of a shot gives +60 Points',brick:(c,x)=>x.n===1&&{p:60}},
+ open:{n:'First brick',i:'play',r:0,$:4,d:'The first brick of a shot gives +80 Points',brick:(c,x)=>x.n===1&&{p:80}},
  party:{n:'Perk bonus',i:'squares-four',r:0,$:4,d:'+2 Mult for each perk you have',land:x=>({m:2*x.nt})},
  wreck:{n:'Brick counter',i:'spiral',r:1,$:6,d:'Gains +1 Point for every 2 bricks you break',v0:0,st:t=>`Now +${Math.floor(t.v/2)} Points`,land:(x,t)=>t.v>1&&{p:Math.floor(t.v/2)}},
  save:{n:'Savings',i:'battery-full',r:0,$:5,d:'+2 Points for each $1 you hold',land:x=>x.money>0&&{p:2*x.money}},
@@ -67,17 +67,19 @@ const TENANT={
  tip:{n:'Lucky dollar',i:'tip',r:0,$:5,d:'8% chance to earn $1 when a brick breaks'},
  crit:{n:'Lucky hits',i:'crosshair',r:0,$:5,d:'15% chance for a hit to do triple damage'},
  cash:{n:'Money Mult',i:'wallet',r:1,$:6,d:'+1 Mult for every $4 you hold',land:x=>x.money>3&&{m:Math.floor(x.money/4)}},
- first:{n:'First shot',i:'flag',r:1,$:6,d:'×2.5 Mult on the first shot of a round',land:x=>x.first&&{x:2.5}},
- close:{n:'Close call',i:'warning',r:1,$:6,d:'×3 Mult when a brick is about to cross the line',land:x=>x.low&&{x:3}},
+ first:{n:'First shot',i:'flag',r:1,$:6,d:'×3 Mult on the first shot of a round',land:x=>x.first&&{x:3}},
+ close:{n:'Close call',i:'warning',r:2,$:8,d:'×3 Mult when a brick is about to cross the line',land:x=>x.low&&{x:3}},
  melt:{n:'Melting Mult',i:'drop',r:1,$:7,d:'×3 Mult, but it loses ×0.25 after every round',v0:3,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
  lucky:{n:'Lucky wall',i:'clover',r:1,$:7,d:'Special bricks turn up twice as often'},
  blast:{n:'Bigger blasts',i:'fire',r:1,$:6,d:'Explosions reach further and do 2 more damage'},
- stall:{n:'Hold the wall',i:'anchor',r:1,$:6,d:'The wall doesn’t drop after a shot that breaks 10 or more bricks'},
+ stall:{n:'Hold the wall',i:'anchor',r:1,$:6,d:'The wall doesn’t drop after a shot that breaks 8 or more bricks'},
  prize:{n:'Boss prize',i:'crown',r:1,$:7,d:'Every color goes up a level when you beat a boss'},
  again:{n:'Bonus shot',i:'again',r:1,$:7,d:'Break 15 bricks in one shot to get a shot back, once a round'},
- spread:{n:'Spreading color',i:'bucket',r:1,$:6,d:'A broken brick paints the bricks beside it its own color'},
+ spread:{n:'Spreading color',i:'bucket',r:0,$:4,d:'A broken brick paints the bricks beside it its own color'},
  boost:{n:'Power boost',i:'rocket',r:2,$:8,d:'Ball powers go off twice as often'},
  spare:{n:'Second chance',i:'buoy',r:2,$:8,d:'Run out of shots past half the target and you still win. Works once'}};
+// a perk in the shop is sometimes special: it costs $3 more and adds one of these to every shot
+const PLUS={p:{e:{p:50},d:'+50 Points'},m:{e:{m:10},d:'+10 Mult'},x:{e:{x:1.3},d:'×1.3 Mult'}};
 const BOSS={
  fog:{n:'Hidden bricks',d:'You can’t see a brick’s color or health'},
  dark:{n:'No aim line',d:'You can’t see where you’re aiming'},
@@ -85,7 +87,7 @@ const BOSS={
  miser:{n:'Fewer shots',d:'One fewer shot'},
  iron:{n:'Tough bricks',d:'Bricks have 50% more health'},
  press:{n:'Fast wall',d:'The wall drops two rows a shot'},
- half:{n:'Half your balls',d:'Only half your balls fire'},
+ half:{n:'Fewer balls',d:'A third of your balls stay home'},
  low:{n:'Low wall',d:'The wall starts one row lower'},
  small:{n:'Small balls',d:'Your balls are half the size'},
  heal:{n:'Healing bricks',d:'Damaged bricks heal after every shot'},
@@ -96,7 +98,7 @@ const PERK={
  heart:{n:'Extra heart',i:'heart',d:'+1 heart, and heals you fully'},
  slot:{n:'Extra slot',i:'plus',d:'Hold one more perk'},
  eye:{n:'Longer aim',i:'eye',d:'The aim line reaches twice as far'},
- int:{n:'More interest',i:'trending-up',d:'Interest pays up to $10 instead of $5'},
+ int:{n:'More interest',i:'trending-up',d:'Interest pays $1 for every $4 you hold, up to $10'},
  roll:{n:'Cheaper rerolls',i:'dices',d:'Rerolls cost $2 less'},
  disc:{n:'Discount',i:'tag',d:'Everything in the shop costs $1 less'},
  shelf:{n:'Bigger shop',i:'store',d:'The shop shows four things instead of three'},
@@ -116,8 +118,33 @@ const HOUSE={
  glass:{n:'Ghost start',i:'circle-half',f:1,d:'Start with an extra Ghost ball, but one fewer slot'},
  bank:{n:'Rich start',i:'coins',f:2,d:'Start with $20, but one fewer slot'},
  lodge:{n:'Perk start',i:'copy',f:3,d:'Start with two perks, but one fewer heart'},
- uno:{n:'One ball',i:'record',f:4,d:'Start with a single ball that does 6 damage, and two extra shots'},
+ uno:{n:'One ball',i:'record',f:4,d:'Start with a single ball that does 5 damage, and one extra shot'},
  power:{n:'Bomb start',i:'bomb',f:5,d:'Start with two extra Bomb balls, but one fewer shot'},
- rand:{n:'Random start',i:'shuffle',f:6,d:'Start with five random balls and a random perk, but no money'},
- tower:{n:'Hard',i:'arrow-line-up',f:8,d:'Seven slots. Targets are 60% higher'}};
-const BASE=[700,2400,7600,23000,62000,160000,400000,1000000];
+ rand:{n:'Random start',i:'shuffle',f:6,d:'Start with three random balls and a random perk, but no money and one fewer slot'},
+ tower:{n:'Hard',i:'arrow-line-up',f:8,d:'Six slots. Targets are 60% higher'}};
+// Winning a mode opens its next level. Each level keeps the ones before it
+const LEVEL=['The normal game','Targets are 15% higher','Boss targets are 25% higher','Round 1 pays no reward','One fewer heart'];
+const BASE=[700,2400,8000,25000,69000,180000,460000,1200000];
+// Goals. t(s) says whether one is reached, from the save, the run and the shot or round that just ended.
+const GOAL={
+ boss:{n:'First boss',i:'diamond',d:'Beat a boss',t:s=>s.floor>0},
+ half:{n:'Halfway there',i:'circle-half',d:'Beat stage 4',t:s=>s.floor>3},
+ all:{n:'Broke it down',i:'trophy',d:'Beat all eight stages',t:s=>s.floor>7},
+ hard:{n:'The hard way',i:'arrow-line-up',d:'Beat all eight stages in Hard',t:s=>s.won.includes('tower')},
+ modes:{n:'All rounder',i:'shuffle',d:'Beat all eight stages in four different modes',t:s=>s.won.length>3},
+ day:{n:'Daily habit',i:'calendar',d:'Beat stage 2 in a daily run',t:s=>s.run?.day&&s.run.floor>2},
+ k10:{n:'Big shot',i:'chart-bar',d:'Score 10,000 in one shot',t:s=>s.volley>=1e4},
+ k100:{n:'Bigger shot',i:'rocket',d:'Score 100,000 in one shot',t:s=>s.volley>=1e5},
+ m1:{n:'Millionaire',i:'fire',d:'Score 1,000,000 in one shot',t:s=>s.volley>=1e6},
+ n24:{n:'Demolition',i:'hammer',d:'Break 24 bricks in one shot',t:s=>s.n>23},
+ clear:{n:'Clean slate',i:'sparkle',d:'Clear the whole wall',t:s=>s.clear},
+ top:{n:'Top level',i:'chart-bar',d:'Beat level 5 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>4)},
+ one:{n:'One and done',i:'flag',d:'Beat a round with your first shot',t:s=>s.win&&s.shot===1},
+ last:{n:'Buzzer beater',i:'hourglass',d:'Beat a round with your last shot',t:s=>s.win&&s.hands===0&&!s.saved},
+ edge:{n:'On the edge',i:'heart',d:'Beat a boss with one heart left',t:s=>s.win&&s.run.bi===2&&s.run.hp===1},
+ rich:{n:'Loaded',i:'coins',d:'Hold $50',t:s=>s.run?.money>=50},
+ balls:{n:'Full bag',i:'circles-three',d:'Own 16 balls',t:s=>s.run?.flock.length>15},
+ lvl:{n:'Favorite color',i:'swatches',d:'Get one color to level 6',t:s=>s.run?.lv.some(v=>v>4)},
+ rare:{n:'Good taste',i:'planet',d:'Hold three rare perks at once',t:s=>s.run?.ten.filter(j=>TENANT[j.id].r===2).length>2},
+ perk25:{n:'Collector',i:'layers',d:'Find 25 different perks',t:s=>s.seen>24},
+ perks:{n:'The whole set',i:'crown',d:'Find every perk',t:s=>s.seen>=Object.keys(TENANT).length}};

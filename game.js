@@ -1,44 +1,58 @@
 // Break It Down: state, physics, scoring, drawing and screens.
 {
-const $=s=>document.querySelector(s), B=document.body, rnd=Math.random, ri=n=>Math.floor(rnd()*n), pick=a=>a[ri(a.length)];
+let rnd=Math.random;
+const $=s=>document.querySelector(s), B=document.body, ri=n=>Math.floor(rnd()*n), pick=a=>a[ri(a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), clone=o=>JSON.parse(JSON.stringify(o));
 const shuffle=a=>{for(let i=a.length;i-->1;){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-const fmt=n=>n>=1e9?n.toExponential(2).replace('e+','e'):Math.round(n*10)%10&&n<1e3?n.toFixed(1):Math.round(n).toLocaleString('en-US');
+const fmt=n=>n>=1e15?n.toExponential(2).replace('e+','e'):n>=1e12?(n/1e12).toFixed(n<1e13?2:1)+'T':n>=1e9?(n/1e9).toFixed(n<1e10?2:1)+'B':Math.round(n*10)%10&&n<1e3?n.toFixed(1):Math.round(n).toLocaleString('en-US');
 const ico=i=>`<svg class="i" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const cnt=(a,f)=>a.filter(f).length;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bh-'+k,JSON.stringify(v))}catch{}}};
-const opt=Object.assign({sound:true,haptic:true,quick:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[]},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);
+const opt=Object.assign({sound:true,haptic:true,quick:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[],goals:[],won:[],lvl:{},day:null},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);best.goals=best.goals.filter(k=>GOAL[k]);
+
+// The daily run. Walls, bosses and shops come from the date, so everyone gets the same ones. Balls still bounce by real chance.
+const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
+function dice(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fixed(key,f){if(!run?.day||phase==='title'&&!run)return f();const was=rnd;rnd=dice([run.day,run.floor,run.bi,key].join('|'));try{return f()}finally{rnd=was}}
 
 /* ---------- state ---------- */
 let H=446,LY=H-60;const W=400,COLS=8,ROWS=11,LAST=10,BW=45,BH=27,GX=4,GY=5,X0=(W-COLS*BW-(COLS-1)*GX)/2,Y0=26,R=6.5,LX=W/2,LINE=Y0+LAST*(BH+GY)+6;
 let run=null,b=null,phase='title',paused=false,token=0,fast=false;
 let balls=[],fire=null,pull=null,snap=null,breach=0,rush=false,fly=0,saves=0,parts=[],ease=1,time=0,heat=0,wantPlay=false,shake=0;
-let nid=1;const mk=(s,e=null)=>({id:nid++,s,e});
+let nid=1,undo=null; // undo is how things stood before the shot in the air, which is what gets saved until it lands
+const mk=(s,e=null)=>({id:nid++,s,e});
 // the perks that work right now, and how many of one kind there are
-const muted=()=>phase!=='title'&&run?.bi===2&&run.boss==='mute',live=()=>phase==='title'||!run?[]:muted()?run.ten.slice(1):run.ten,num=k=>cnt(live(),j=>j.id===k),has=k=>num(k)>0;
+const // the muted perk is settled when the round starts, so it can't be dodged by moving perks around
+ offI=()=>phase==='title'||run?.bi!==2||run.boss!=='mute'?-1:b?.boss==='mute'?run.ten.findIndex(j=>j.id===b.mute):0,live=()=>phase==='title'||!run?[]:run.ten.filter((j,i)=>i!==offI()),num=k=>cnt(live(),j=>j.id===k),has=k=>num(k)>0;
 const perk=k=>run?run.perks.filter(p=>p===k).length:0, boss=k=>phase!=='title'&&b?.boss===k;
-const slots=()=>5+perk('slot')+(['bank','glass'].includes(run.house)?-1:run.house==='tower'?2:0);
+const slots=()=>5+perk('slot')+(['bank','glass','rand'].includes(run.house)?-1:run.house==='tower'?1:0);
 const ball=(t,d=0)=>({id:nid++,t,d}), dmg=o=>BALL[o.t].d+(o.d||0);
-const maxHp=()=>3+perk('heart')-(run.house==='lodge'?1:0);
-function makeRun(house='brick'){
- run={house,floor:1,bi:0,money:house==='bank'?20:4,ten:[],flock:[1,1,1,1].map(()=>ball('plain')),lv:[0,0,0,0],perks:[],bosses:[],best:0,vol:0,broke:0};
- if(house==='uno')run.flock=[ball('plain',5)];if(house==='rand'){run.money=0;run.flock=shuffle(Object.keys(BALL).slice(1)).slice(0,5).map(t=>ball(t));addTenant(rollTenant())}
+const maxHp=()=>3+perk('heart')-(run.house==='lodge'?1:0)-(hard(5)?1:0);
+// the highest level beaten in a mode, and whether this run plays with level n's rule
+const lvOf=k=>best.lvl[k]||(best.won.includes(k)?1:0), hard=n=>(run?.level||1)>=n, inMode=()=>HOUSE[run.house].n+(hard(2)?', level '+run.level:'');
+function makeRun(house='brick',level=1){
+ const day=house==='daily'?today():'';if(day)house=dayHouse(day);
+ run={house,day,level:day?1:clamp(level,1,5),floor:1,bi:0,money:house==='bank'?20:4,ten:[],flock:[1,1,1,1].map(()=>ball('plain')),lv:[0,0,0,0],perks:[],bosses:[],best:0,vol:0,broke:0};
+ if(house==='uno')run.flock=[ball('plain',4)];if(house==='rand'){run.money=0;run.flock=fixed('balls',()=>shuffle(Object.keys(BALL).slice(1)).slice(0,3)).map(t=>ball(t));addTenant(fixed('perk',()=>rollTenant()))}
  const x={glass:'ghost',power:'bomb'}[house];if(x)run.flock.push(ball(x));if(house==='power')run.flock.push(ball(x));
- run.hp=maxHp();if(house==='lodge')for(let i=0;i<2;i++)addTenant(rollTenant());
+ run.hp=maxHp();if(house==='lodge')for(let i=0;i<2;i++)addTenant(fixed('perk'+i,()=>rollTenant()));
  nextBoss()}
-const newRun=h=>{makeRun(h);goSelect()};
-function addTenant(k){run.ten.push({id:k,v:TENANT[k].v0??0,$:TENANT[k].$});if(!best.seen.includes(k)&&!fast){best.seen.push(k);store.set('best',best)}}
-function nextBoss(){let l=Object.keys(BOSS).filter(k=>!run.bosses.includes(k));if(!l.length){run.bosses=[];l=Object.keys(BOSS)}run.boss=pick(l);run.bosses.push(run.boss);run.dud=ri(4)}
-const target=(a,i)=>{const t=a<=8?BASE[a-1]:BASE[7]*Math.pow(1.7,(a-8)*(1+(a-8)*.15));return Math.round(t*[1,1.5,2][i]*(run.house==='tower'?1.6:1)/50)*50};
+const dayHouse=d=>{const l=Object.keys(HOUSE);return l[Math.floor(dice(d)()*l.length)]};
+const newRun=(h,l)=>{makeRun(h,l);goSelect()};
+const says=(o,up)=>o.d+(up?'. Also '+PLUS[up].d:''), gem=up=>up?`<span class="mark" role="img" aria-label="Special">${ico('sparkle')}</span>`:'';
+function addTenant(k,up){run.ten.push({id:k,v:TENANT[k].v0??0,$:TENANT[k].$+(up?3:0),...up?{up}:{}});if(!best.seen.includes(k)&&!fast){best.seen.push(k);store.set('best',best)}}
+function nextBoss(){let l=Object.keys(BOSS).filter(k=>!run.bosses.includes(k));if(!l.length){run.bosses=[];l=Object.keys(BOSS)}fixed('boss',()=>{run.boss=pick(l);run.dud=ri(4)});run.bosses.push(run.boss)}
+const target=(a,i)=>{const t=a<=8?BASE[a-1]:BASE[7]*Math.pow(1.7,(a-8)*(1+(a-8)*.15));return Math.round(t*[1,1.5,2][i]*(run.house==='tower'?1.6:1)*(hard(2)?1.15:1)*(i>1&&hard(3)?1.25:1)/50)*50};
 const bossText=()=>run.boss==='dud'?COL[run.dud].n+' bricks score nothing':BOSS[run.boss].d;
 const blindName=i=>i<2?'Round '+(i+1):BOSS[run.boss].n;
 
-const shots=()=>Math.max(1,5+perk('hand')-(run.bi===2&&run.boss==='miser'?1:0)+({power:-1,uno:2}[run.house]||0)-num('rush'));
+const reward=i=>i||!hard(4)?3+i:0;
+const shots=()=>Math.max(1,5+perk('hand')-(run.bi===2&&run.boss==='miser'?1:0)+({power:-1,uno:1}[run.house]||0)-num('rush'));
 function makeRound(){
- b={target:target(run.floor,run.bi),score:0,hands:shots(),boss:run.bi===2?run.boss:null,grid:Array(COLS*ROWS).fill(null)};
+ b={target:target(run.floor,run.bi),score:0,hands:shots(),boss:run.bi===2?run.boss:null,mute:run.ten[0]?.id,grid:Array(COLS*ROWS).fill(null)};
  // the wall starts lower as the run goes on, so by stage 3 it can reach the line before the shots run out
- pot();const z=(run.floor<2?6:run.floor<3?7:8)-perk('room')+(b.boss==='low'?1:0);for(let r=1;r<z;r++)fillRow(r)}
+ pot();const z=Math.min(9,(run.floor<2?6:run.floor<3?7:8)-perk('room')+(b.boss==='low'?1:0));fixed('wall',()=>{for(let r=1;r<z;r++)fillRow(r)})}
 // what this shot has built so far
 function pot(){Object.assign(b,{p:0,m:1,n:0,hits:0,cols:[0,0,0,0],prev:null,match:false,streak:1,won:false,walls:0,ceil:0});saves=0}
 function startRound(){heat=0;makeRound();enterPlay();hint('');intro()}
@@ -47,7 +61,7 @@ const cellXY=i=>[X0+(i%COLS)*(BW+GX),Y0+Math.floor(i/COLS)*(BH+GY)];
 // which special brick a random number lands on. The lucky wall perk and brick packs raise the odds
 function special(q){for(const k in ENH){const o=ENH[k];if((q-=(o.q+o.up*(run?.mix?.[k]||0))*(1+num('lucky')))<0)return k}return null}
 function fillRow(r){
- const f=phase==='title'&&!run?1:run?run.floor+run.bi*.34:1,base=1+Math.pow(f-1,1.45)*1.6;
+ const f=phase==='title'&&!run?1:run?run.floor+run.bi*.34:1,base=1+Math.pow(f-1,1.3)*1.6;
  for(let c=0;c<COLS;c++){if(rnd()<.14)continue;const i=r*COLS+c,[x,y]=cellXY(i);if(balls.some(o=>o.x>x-20&&o.x<x+BW+20&&o.y>y-20&&o.y<y+BH+20))continue;
   const hp=Math.max(1,Math.round(base*(.7+rnd()*1.1)*(b.boss==='iron'?1.5:1))),q=rnd();
   b.grid[i]={s:ri(4),e:special(q),hp,m:hp,t:-c*.03,f:0}}}
@@ -55,20 +69,20 @@ let slide=0;
 function descend(k){
  const g=Array(COLS*ROWS).fill(null);let hurt=false;
  b.grid.forEach((c,i)=>{if(!c)return;const j=i+k*COLS;if(j>=LAST*COLS){hurt=true;const[x,y]=cellXY(i);if(!fast)shards(x,y+18,c.s,10);return}g[j]=c});
- b.grid=g;for(let r=0;r<k;r++)fillRow(r);slide=k*(BH+GY);
+ b.grid=g;fixed('row'+b.fired,()=>{for(let r=0;r<k;r++)fillRow(r)});slide=k*(BH+GY);
  if(hurt&&run){run.hp--;shake=calm.matches||fast?0:9;breach=1;sfx.drop();if(!fast)bump('#hearts b','lose');hint(run.hp>0?'The wall got through. '+run.hp+(run.hp===1?' heart left':' hearts left'):'',2200)}}
-const canAim=()=>phase==='play'&&!paused&&!fire&&!balls.length;
+const canAim=()=>phase==='play'&&b.aim==null&&!paused&&!fire&&!balls.length;
 const aimed=()=>pull&&Math.hypot(pull.dx,pull.dy)>26&&pull.dy>4;
 const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
 function shoot(a){
- let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.slice(0,Math.ceil(q.length/2));
+ let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.filter((o,i)=>i%3<2);
  for(let k=2*num('twin');k--;)q.push({t:'plain',d:0});
- q.forEach((o,k)=>o.k=k);pot();b.low=b.grid.some((c,i)=>c&&i>=(LAST-1)*COLS);badges={};fire={a,q,t:0};fly=0;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
+ q.forEach((o,k)=>o.k=k);pot();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.out=true;b.low=b.grid.some((c,i)=>c&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
 
 /* ---------- scoring ---------- */
 const dud=c=>boss('dud')&&c.s===run.dud;
 const lvP=s=>5+4*run.lv[s], lvM=s=>1+.5*run.lv[s]; // Points per hit, Mult per brick broken
-const real=()=>run.ten.map((t,i)=>{let q=i;while(run.ten[q]?.id==='copy')q++;return[i,run.ten[q]||t]}).slice(muted()?1:0);
+const real=()=>run.ten.map((t,i)=>{let q=i;while(run.ten[q]?.id==='copy')q++;return[i,q===offI()?t:run.ten[q]||t]}).filter(([i])=>i!==offI());
 const ctx=()=>({n:b.n,hits:b.hits,cols:b.cols,match:b.match,walls:b.walls,ceil:b.ceil,last:b.hands===1,nt:run.ten.length,money:run.money,balls:run.flock.length,first:!b.fired,low:b.low});
 function add(r){if(!r)return'';if(r.p)b.p+=r.p;if(r.m)b.m+=r.m;if(r.x)b.m*=r.x;if(r.$){run.money+=r.$}return r.p?'+'+fmt(r.p):r.m?'+'+fmt(r.m)+' Mult':r.x?'×'+r.x:r.$?'+$'+r.$:''}
 function scoreBrick(c,x,y){
@@ -79,7 +93,7 @@ function scoreBrick(c,x,y){
   b.m+=lvM(c.s)+(b.match?1:0);
   say({n:{m:5},g:{$:1},x:{x:1.5}}[c.e]);
   for(const[i,t]of real())say(TENANT[t.id].brick?.(c,e),i)}
- if(b.streak>2)popup(b.streak+' in a row',x,y-12,1);
+ if(b.streak>2)popup(b.streak+' in a row',x,y-12,1,'row');
  if(!fast&&!calm.matches&&flying<10)flyTo(boardPt(x,y),'#mm',{cls:'mote',ms:340});
  if(!fast){heat=Math.max(heat,hot01());}}
 const hot01=()=>Math.min(.95,b.hits*.007+b.n*.025);
@@ -88,15 +102,15 @@ const kick=i=>{if(fast)return;const e=$('#ten').children[i];if(e){e.classList.re
 let badges={};
 function badge(i,r){const v=badges[i]||(badges[i]={p:0,m:0,x:1}),t=$('#ten').children[i];if(!t)return;v.p+=r.p||0;v.m+=r.m||0;v.x*=r.x||1;
  let e=t.querySelector('.bdg');if(!e){e=document.createElement('i');t.append(e)}e.className='bdg num '+(v.m||v.x>1?'mult':'chips');e.textContent=v.x>1?'×'+fmt(+v.x.toFixed(1)):'+'+fmt(v.m||v.p);void e.offsetWidth;e.classList.add('pop')}
-const TIER=[[24,'Board cleared'],[16,'Massive shot'],[10,'Huge shot'],[5,'Nice shot'],[1,'Shot'],[0,'No bricks']];
+const TIER=[[24,'Enormous shot'],[16,'Massive shot'],[10,'Huge shot'],[5,'Nice shot'],[1,'Shot'],[0,'No bricks']];
 const wait=ms=>new Promise(r=>setTimeout(r,(opt.quick?.5:1)*(rush?.3:1)*ms));
 let pauseNext=false; // pause was tapped while a shot was being scored
 async function cashIn(){
  const tk=token,slab=$('#slab'),big=b.n>=5||b.p*b.m>b.target*.2,[sp,sm]=slab.querySelectorAll('.eq span'),tot=slab.querySelector('.sum');
  const eq=()=>{sp.textContent=short(b.p);sm.textContent=short(b.m)};
- if(!fast){rush=pauseNext=false;setPhase('score');hint('');slab.className='glass g2';tot.textContent='';slab.children[0].textContent=TIER.find(t=>b.n>=t[0])[1]+(b.n?', '+b.n+(b.n===1?' brick':' bricks'):'');eq();slab.classList.add('on');sfx.card(0);await wait(big?420:260)}
- let q=0;const x=ctx();
- for(const[i,t]of real()){const e=TENANT[t.id].land?.(x,t),s=add(e);if(!s||fast)continue;if(tk!==token)return;
+ if(!fast){rush=pauseNext=false;setPhase('score');hint('');slab.className='glass g2';tot.textContent='';slab.children[0].textContent=(b.clear?'Wall cleared':TIER.find(t=>b.n>=t[0])[1])+(b.n?', '+b.n+(b.n===1?' brick':' bricks'):'');eq();slab.classList.add('on');sfx.card(0);await wait(big?420:260)}
+ if(tk!==token)return;let q=0;const x=ctx();
+ for(const[i,t,u]of real().flatMap(([i,t])=>run.ten[i].up?[[i,t],[i,t,run.ten[i].up]]:[[i,t]])){if(tk!==token)return;const e=u?PLUS[u].e:TENANT[t.id].land?.(x,t),s=add(e);if(!s||fast)continue;if(tk!==token)return;
   const to=e.p?sp:sm;kick(i);badge(i,e);sfx.card(++q);
   flyTo($('#ten').children[i].querySelector('svg'),to,{txt:s.replace(' Mult',''),cls:'chip num '+(e.p?'chips':'mult'),ms:(opt.quick||rush?.5:1)*300});
   await wait(290);if(tk!==token)return;calc();eq();pop(to);await wait(big?130:80)}
@@ -107,43 +121,50 @@ async function cashIn(){
   const k=total/b.target;heat=clamp(Math.max(heat,.2+k*.8),0,1);shake=calm.matches?0:Math.min(10,k*12);sfx.total(clamp(k*1.6,0,1));
   roll(tot,total,'',big?380:220);await wait(k>.3?900:big?660:420);if(tk!==token)return;
   slab.classList.remove('on');flyTo(tot,'#pts',{txt:fmt(total),cls:'big num',ms:380});await wait(330);if(tk!==token)return}
- const n=b.n;b.score+=total;b.hands--;b.fired=1;if(n>14&&!b.bonus&&num('again')){b.bonus=1;b.hands++;if(!fast)hint('One shot back',1500)}
- run.vol++;run.best=Math.max(run.best,total);if(!fast)best.volley=Math.max(best.volley,total);
+ const n=b.n;b.score+=total;b.hands--;b.out=false;b.fired=(b.fired||0)+1;if(n>14&&!b.bonus&&num('again')){b.bonus=1;b.hands++;if(!fast)hint('One shot back',1500)}
+ run.vol++;run.best=Math.max(run.best,total);if(!fast){if(total>best.volley){best.volley=total;store.set('best',best)}}goals({n,clear:b.clear});
  const out=b.hands<=0;if(out&&b.score<b.target&&b.score>=b.target/2&&has('spare')){run.ten.splice(run.ten.indexOf(live().find(j=>j.id==='spare')),1);b.saved=true}
  const done=b.saved||b.score>=b.target;pot();
- if(!fast){hud();await wait(done||out?700:260);if(tk!==token)return;badges={};document.querySelectorAll('.bdg').forEach(e=>e.remove())}
+ if(!fast){hud();if(done){b.fall=0;sfx.boom()}await wait(done?820:out?700:260);if(tk!==token)return;badges={};document.querySelectorAll('.bdg').forEach(e=>e.remove())}
  if(done)return winBlind();
  if(out)return lose('Out of shots');
  if(boss('heal'))for(const c of b.grid)if(c)c.hp=c.m;
- if(n>9&&has('stall')){if(!fast)hint('The wall held',1500)}else descend(boss('press')?2:1);if(run.hp<=0){if(!fast){hud();await wait(900);if(tk!==token)return}return lose('The wall got in')}
+ if(n>7&&has('stall')){if(!fast)hint('The wall held',1500)}else descend(boss('press')?2:1);if(run.hp<=0){if(!fast){hud();await wait(900);if(tk!==token)return}return lose('Out of hearts')}
  if(!fast){setPhase('play');if(pauseNext)menuPop();if(b.hands===1&&run.hp>0)hint('Last shot',1500)}hud();save()}
 function winBlind(){
- const pay=[3,4,5][run.bi],over=clamp(Math.floor(b.score/b.target)-1,0,5),hands=Math.min(5,b.hands),int=Math.min(perk('int')?10:5,Math.floor(run.money/5)),rent=4*num('rent');if(run.bi===2)run.lv=run.lv.map(v=>v+num('prize'));
+ const pay=reward(run.bi),over=clamp(Math.floor(b.score/b.target)-1,0,5),hands=Math.min(5,b.hands),int=perk('int')?Math.min(10,Math.floor(run.money/4)):Math.min(5,Math.floor(run.money/5)),rent=4*num('rent');if(run.bi===2)run.lv=run.lv.map(v=>v+num('prize'));
  run.ten.forEach(j=>{if(j.id==='ext')j.v+=.25;if(j.id==='melt')j.v=Math.max(1,j.v-.25)});
  run.pay=[['Round reward',pay],['Shots left',hands],['Extra score',over],['Interest',int],...rent?[['Bonus pay',rent]]:[]].filter(p=>p[1]);
  const fresh=run.bi===2&&run.floor>best.floor&&Object.values(HOUSE).find(h=>h.f===run.floor);run.won={saved:b.saved,n:blindName(run.bi),s:b.score,t:b.target,u:fresh?fresh.n:''};
- if(run.bi===2){best.floor=Math.max(best.floor,run.floor)}store.set('best',best);
+ if(run.bi===2&&!fast){best.floor=Math.max(best.floor,run.floor);if(run.floor===8&&!run.day){if(!best.won.includes(run.house))best.won.push(run.house);best.lvl[run.house]=Math.max(lvOf(run.house),run.level||1)}}dayBest(beaten()+1);store.set('best',best);goals({win:true,shot:b.fired,hands:b.hands,saved:b.saved});
  if(fast)return'win';sfx.win();setPhase('won');save()}
-function cashOut(){
+function cashOut(){delete run.fresh;
  run.money+=run.pay.reduce((a,p)=>a+p[1],0);run.pay=null;
  const beat=run.bi===2&&run.floor===8;
  if(++run.bi>2){run.bi=0;run.floor++;run.hp=Math.min(maxHp(),run.hp+1);nextBoss();run.perkOffer=null}
  stock(true);run.beat=beat}
-function lose(why){run.why=why;run.lost=run.floor+', '+(run.bi<2?'round '+(run.bi+1):'boss');if(fast)return'lose';store.set('best',best);store.set('run3',null);sfx.lose();token++;setPhase('over')}
+// how many rounds a run has beaten, and the best of today's daily run
+const beaten=()=>(run.floor-1)*3+run.bi;
+function dayBest(n){if(!run.day||fast)return;if(best.day?.d!==run.day){if(best.day&&best.day.d>run.day)return;best.day={d:run.day,n:0}}best.day.n=Math.max(best.day.n,n)}
+function goals(x={}){if(fast)return;const s={floor:best.floor,volley:best.volley,seen:best.seen.length,won:best.won,lvl:best.lvl,run,...x},got=Object.keys(GOAL).filter(k=>!best.goals.includes(k)&&GOAL[k].t(s));
+ if(got.length){best.goals.push(...got);store.set('best',best);if(x.quiet)return;if(phase==='shop')got.forEach(toast);else if(run)run.fresh=[...run.fresh||[],...got]}}
+function lose(why){run.why=why;run.lost=run.floor+', '+(run.bi<2?'round '+(run.bi+1):'boss');if(fast)return'lose';dayBest(beaten());store.set('best',best);store.set('run3',null);sfx.lose();token++;setPhase('over')}
 
 /* ---------- shop ---------- */
 const TW=[70,25,8];
 const odds=k=>TW[TENANT[k].r]*(TENANT[k].r&&perk('rare')?2:1);
 function rollTenant(ex=[],min=0){const l=Object.keys(TENANT).filter(k=>TENANT[k].r>=min&&!run.ten.some(j=>j.id===k)&&!ex.includes(k));let t=l.reduce((a,k)=>a+odds(k),0)*rnd();for(const k of l)if((t-=odds(k))<0)return k;return l[0]||'lodger'}
-function rollGoods(ex){const q=rnd();if(q<.56)return{t:'tenant',k:rollTenant(ex)};if(q<.74)return{t:'plan',k:ri(4)};return{t:'ball',k:pick(Object.keys(BALL).slice(1))}}
-function good(g){const o=g.t==='tenant'?TENANT[g.k]:g.t==='ball'?{...BALL[g.k],d:BALL[g.k].t+'. Joins your balls'}:g.t==='pack'?PACK[g.k]:g.t==='perk'?PERK[g.k]:g.t==='mix'?{...ENH[g.k],d:ENH[g.k].d+'. Turns up more often',c:'ti'}:{n:COL[g.k].n+' upgrade',i:'sliders',d:`${COL[g.k].n} bricks to level ${run.lv[g.k]+2}. +4 Points a hit, +0.5 Mult a brick`,c:'k'+g.k};
- const p=o.$||{plan:3,ball:5,perk:10}[g.t];
- return{n:o.n,i:g.t==='ball'?dot({t:g.k}):o.i,d:(g.sale?'Half price. ':'')+o.d,p:Math.max(1,Math.floor(p/2),(g.sale?Math.ceil(p/2):p)-perk('disc')), // never less than it sells for
+function rollGoods(ex){let q=rnd();if(run.flock.length>15)q*=.74; // a full bag has no use for another ball
+ if(q<.56){const k=rollTenant(ex);return rnd()<.12?{t:'tenant',k,up:pick(Object.keys(PLUS))}:{t:'tenant',k}}if(q<.74)return{t:'plan',k:ri(4)};return{t:'ball',k:pick(Object.keys(BALL).slice(1))}}
+function good(g){const o=g.t==='tenant'?TENANT[g.k]:g.t==='ball'?{...BALL[g.k],d:BALL[g.k].t}:g.t==='pack'?PACK[g.k]:g.t==='perk'?PERK[g.k]:g.t==='mix'?{...ENH[g.k],d:ENH[g.k].d+'. Turns up more often',c:'ti'}:{n:COL[g.k].n+' upgrade',i:'sliders',d:`${COL[g.k].n} bricks to level ${run.lv[g.k]+2}. +4 Points a hit, +0.5 Mult a brick`,c:'k'+g.k};
+ const p=(o.$||{plan:3,ball:5,perk:10}[g.t])+(g.up?3:0);
+ return{n:o.n,i:g.t==='ball'?dot({t:g.k}):o.i,d:(g.sale?'Half price. ':'')+says(o,g.up),up:g.up,p:Math.max(1,Math.floor(p/2),(g.sale?Math.ceil(p/2):p)-perk('disc')), // never less than it sells for
  c:{tenant:g.t==='tenant'?tone(g.k):'',ball:'tn',pack:'ti',perk:'tg'}[g.t]||o.c}}
-function stock(fresh){
+function stock(fresh){if(fresh)run.rolls=0;else run.rolls=(run.rolls||0)+1;fixed('shop'+run.rolls,()=>fill(fresh))}
+function fill(fresh){
  const it=[];for(let i=0;i<3+perk('shelf');i++)it.push({...rollGoods(it.map(g=>g.k)),sale:rnd()<.1});
- if(fresh){const p=shuffle(Object.keys(PACK));
-  if(run.perkOffer==null){const l=Object.keys(PERK).filter(k=>!run.perks.includes(k)||['hand','heart','slot'].includes(k)&&perk(k)<2);run.perkOffer=pick(l)}
+ if(fresh){const p=shuffle(Object.keys(PACK)).filter(k=>run.flock.length<16||k!=='ball'&&k!=='dup');
+  if(run.perkOffer==null){const l=Object.keys(PERK).filter(k=>(k!=='disc'||run.floor>2)&&(!run.perks.includes(k)||['hand','heart','slot'].includes(k)&&perk(k)<2));run.perkOffer=pick(l)}
   run.shop={it,packs:[{t:'pack',k:p[0]},{t:'pack',k:p[1]}],roll:5-2*perk('roll')}}
  else run.shop.it=it}
 function buy(g){
@@ -151,11 +172,11 @@ function buy(g){
  if((g.t==='tenant'||g.t==='pack'&&(g.k==='tenant'||g.k==='rare'))&&run.ten.length>=slots()){alertPop('No free slot','Every slot is full. Tap a perk to sell it first.');return false}
  if((g.t==='ball'||g.t==='pack'&&(g.k==='ball'||g.k==='dup'))&&run.flock.length>=16){alertPop('Set is full','Sixteen balls is the most you can fire.');return false}
  run.money-=o.p;g.sold=true;sfx.buy();
- if(g.t==='tenant')addTenant(g.k);
+ if(g.t==='tenant')addTenant(g.k,g.up);
  if(g.t==='plan')run.lv[g.k]++;
  if(g.t==='perk'){run.perks.push(g.k);if(g.k==='heart')run.hp=maxHp();if(g.k==='roll')run.shop.roll=Math.max(0,run.shop.roll-2)}
  if(g.t==='ball')run.flock.push(ball(g.k));
- if(g.t==='pack'&&!fast)openPack(g.k);
+ if(g.t==='pack'&&!fast){openPack(g.k);run.pack={k:g.k,l:opts.map(o=>o.o?{t:o.t,id:o.o.id}:o)}}
  return true}
 const sellPrice=j=>Math.max(1,Math.floor((j.$||TENANT[j.id].$)/2));
 
@@ -166,7 +187,7 @@ function hurt(i,o,d,blast){
  if(o?.t==='paint'){if(o.ink==null)o.ink=q.s;else q.s=o.ink}
  if(o&&rnd()<.15*num('crit')){d*=3;if(!fast){const[x,y]=cellXY(i);rings.push({x:x+BW/2,y:y+BH/2,r:26,l:1})}}
  q.f=1;q.hp-=d;b.hits++;if(o){const l=Math.hypot(o.hx||o.vx,o.hy||o.vy)||1;q.nx=(o.hx||o.vx)/l*5;q.ny=(o.hy||o.vy)/l*5}
- if(!q.dead){if(phase!=='title'&&!dud(q))b.p+=lvP(q.s)+(o?.loft?10*num('loft'):0)}
+ if(!q.dead){if(phase!=='title'&&!dud(q))b.p+=lvP(q.s)+(o?.loft?15*cnt(real(),([,t])=>t.id==='loft'):0)}
  dirty=true;if(!fast)sfx.hit(b.hits);
  if(q.hp>0)return false;
  b.grid[i]=null;const[x,y]=cellXY(i);
@@ -181,7 +202,7 @@ function hurt(i,o,d,blast){
   if(o?.t==='grow'&&!o.kid){const f=run.flock.find(z=>z.id===o.id);if(f&&(f.v=(f.v||0)+1)%10===0){f.d=(f.d||0)+1;o.d++;popup('+1 damage',x+BW/2,y-6,2)}}
   for(const t of live()){if(t.id==='wreck')t.v++;if(t.id==='cap'&&!blast&&++t.v%6===0)boom=pop6=true}} // bricks lost to an explosion don't count, or it feeds itself
  if(boom)blow(x+BW/2,y+BH/2,62,(pop6&&q.e!=='b'?1:3)+(run?.floor||1));
- if(!b.grid.some(Boolean)){if(phase!=='title'){b.m*=2;popup('Wall cleared ×2',W/2,150,2)}for(let r=0;r<4;r++)fillRow(r)}
+ if(!b.grid.some(Boolean)){if(phase!=='title'){b.m*=2;b.clear=true;popup('Wall cleared ×2',W/2,150,2)}fixed('clear'+(b.fired||0),()=>{for(let r=0;r<4;r++)fillRow(r)})}
  return true}
 const shards=(x,y,s,n,vx=0)=>{for(let k=0;k<n&&parts.length<150&&!calm.matches;k++)parts.push({x:x+rnd()*BW,y:y+rnd()*BH,vx:(rnd()-.5)*190+vx*.1,vy:(rnd()-.5)*170,l:1,c:COL[s].c,s:2.5+rnd()*4})};
 function blow(x,y,rr,d){if(has('blast')){rr*=1.35;d+=2}if(!fast){sfx.boom();shake=calm.matches?0:Math.max(shake,6);rings.push({x,y,r:rr,l:1})}
@@ -203,14 +224,14 @@ function advance(o,h,on){
  const rr=o.r;o.x+=o.vx*h;o.y+=o.vy*h;let ev=0;
  if(o.x<rr){o.x=rr;o.vx=Math.abs(o.vx);ev=1}else if(o.x>W-rr){o.x=W-rr;o.vx=-Math.abs(o.vx);ev=1}
  if(o.y<rr){o.y=rr;o.vy=Math.abs(o.vy);ev=2}
- if(ev&&on){if(o.t==='rubber'&&(o.d||0)<5)o.d=(o.d||0)+1;b.walls++;if(ev===2){b.ceil++;o.loft=true}sfx.wall()}
+ if(ev&&on){if(o.t==='rubber'&&(o.up||0)<5){o.up=(o.up||0)+1;o.d++}b.walls++;if(ev===2){b.ceil++;o.loft=true}sfx.wall()}
  if(ev)o.last=-1;
  const c0=Math.max(0,Math.floor((o.x-rr-X0)/(BW+GX))),c1=Math.min(COLS-1,Math.floor((o.x+rr-X0)/(BW+GX))),r0=Math.max(0,Math.floor((o.y-rr-Y0)/(BH+GY))),r1=Math.min(ROWS-1,Math.floor((o.y+rr-Y0)/(BH+GY)));
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
   const i=r*COLS+c,q=b.grid[i];if(!q||q.t<0||o.gonner?.has(i))continue;
   const x=X0+c*(BW+GX),y=Y0+r*(BH+GY),nx=clamp(o.x,x,x+BW),ny=clamp(o.y,y,y+BH),dx=o.x-nx,dy=o.y-ny;
   if(dx*dx+dy*dy>rr*rr)continue;
-  if(o.t==='ghost'&&!(o.gone>2)){if(on&&o.last!==i){o.last=i;o.gone=(o.gone||0)+1;hurt(i,o,o.dm())}continue}
+  if(o.t==='ghost'){const p=o.past||(o.past=[]);if(p.includes(i))continue;if(p.length<2){p.push(i);o.gone=p.length;if(on)hurt(i,o,o.dm());continue}}
   const ends=q.hp<=o.dm(),thru=(on||o.gonner)&&ends&&has('drill');
   o.hx=o.vx;o.hy=o.vy;o.hit=i;
   if(!thru){const ox=o.vx>0?o.x+rr-x:x+BW-(o.x-rr),oy=o.vy>0?o.y+rr-y:y+BH-(o.y-rr);
@@ -238,7 +259,7 @@ function step(dt){
    if(o.y>H-14&&o.vy>0&&o.t==='back'&&!o.back){o.back=1;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}
    if(o.y>H-14&&o.vy>0){if(phase!=='title'&&saves<3*num('net')){saves++;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}o.dead=true;break}}}
  balls=fly>16?[]:balls.filter(o=>!o.dead)} // a shot never lasts more than 16 seconds
-function path(a,len){const o=Object.assign(mkBall({t:'plain',d:dmg(run.flock[0])-1},a),{r:size(run.flock[0].t)}),out=[],mag=has('mag'),F=1/60,n=Math.ceil(V*F/4),q=V*F/n;out.hit=null;o.gonner=new Set;let d=0,turns=0;
+function path(a,len){const o=Object.assign(mkBall({t:run.flock[0].t==='ghost'?'ghost':'plain',d:dmg(run.flock[0])-1},a),{r:size(run.flock[0].t)}),out=[],mag=has('mag'),F=1/60,n=Math.ceil(V*F/4),q=V*F/n;out.hit=null;o.gonner=new Set;let d=0,turns=0;
  while(d<len&&o.y<H-14){if(mag)pullIn(o,F);keep(o,V);
   for(let k=0;k<n&&d<len&&o.y<H-14;k++){const e=advance(o,F/n,false);d+=q;if(e>2&&!out.hit)out.hit=[o.hit,o.x,o.y];if(e&&e<4&&++turns>5)return out;if(d%14<q)out.push(o.x,o.y)}}return out}
 let botT=.8;
@@ -255,6 +276,7 @@ function lay(){
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
 // Phosphor Icons (MIT): plus, star, lightning, dollar, bomb
 const GLYPH={m:new Path2D('M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24Zm40,112H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32a8,8,0,0,1,0,16Z'),x:new Path2D('M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z'),n:new Path2D('M213.85,125.46l-112,120a8,8,0,0,1-13.69-7l14.66-73.33L45.19,143.49a8,8,0,0,1-3-13l112-120a8,8,0,0,1,13.69,7L153.18,90.9l57.63,21.61a8,8,0,0,1,3,12.95Z'),g:new Path2D('M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm12,152h-4v8a8,8,0,0,1-16,0v-8H104a8,8,0,0,1,0-16h36a12,12,0,0,0,0-24H116a28,28,0,0,1,0-56h4V72a8,8,0,0,1,16,0v8h16a8,8,0,0,1,0,16H116a12,12,0,0,0,0,24h24a28,28,0,0,1,0,56Z'),b:new Path2D('M248,32h0a8,8,0,0,0-8,8,52.66,52.66,0,0,1-3.57,17.39C232.38,67.22,225.7,72,216,72c-11.06,0-18.85-9.76-29.49-24.65C176,32.66,164.12,16,144,16c-16.39,0-29,8.89-35.43,25a66.07,66.07,0,0,0-3.9,15H88A16,16,0,0,0,72,72v9.59A88,88,0,0,0,112,248h1.59A88,88,0,0,0,152,81.59V72a16,16,0,0,0-16-16H120.88a46.76,46.76,0,0,1,2.69-9.37C127.62,36.78,134.3,32,144,32c11.06,0,18.85,9.76,29.49,24.65C184,71.34,195.88,88,216,88c16.39,0,29-8.89,35.43-25A68.69,68.69,0,0,0,256,40,8,8,0,0,0,248,32ZM111.89,209.32A8,8,0,0,1,104,216a8.52,8.52,0,0,1-1.33-.11,57.5,57.5,0,0,1-46.57-46.57,8,8,0,1,1,15.78-2.64,41.29,41.29,0,0,0,33.43,33.43A8,8,0,0,1,111.89,209.32Z')};
+const FACET=[[],[[[0,1],[.2,0]],[[.8,1],[1,0]]],[[[0,.5],[.13,0]],[[0,.5],[.13,1]],[[1,.5],[.87,0]],[[1,.5],[.87,1]]],[[[0,.55],[.28,0]],[[1,.45],[.72,1]]]];
 function sprite(c,hp,hid,dd){
  const full=Math.ceil(hp/(c.m||hp)*8)/8,key=hid?'h':[c.s,c.e,hp,full,dd].join();if(sprites.size>400)sprites.clear();let q=sprites.get(key);if(q)return q;
  const z=S*DPR;q=document.createElement('canvas');q.width=Math.ceil((BW+2)*z);q.height=Math.ceil((BH+2)*z);const x=q.getContext('2d');x.scale(z,z);x.translate(1,1);
@@ -262,11 +284,13 @@ function sprite(c,hp,hid,dd){
  if(hid)x.fillStyle='#3a3a40';else x.fillStyle=s.c;
  x.fillRect(0,0,BW,BH);
  let l=x.createLinearGradient(0,0,0,BH);l.addColorStop(0,'rgba(255,255,255,.24)');l.addColorStop(.6,'rgba(255,255,255,0)');l.addColorStop(1,'rgba(0,0,0,.1)');x.fillStyle=l;x.fillRect(0,0,BW,BH);
- if(!hid&&full<1){x.fillStyle='rgba(0,0,0,.4)';x.fillRect(BW*full,0,BW,BH)}
+ // a faint cut, different for each color, so colors can be told apart without seeing the hue
+ if(!hid){x.strokeStyle=s.ink;x.globalAlpha=c.s===3?.2:.13;x.lineWidth=1.2;x.beginPath();for(const l of FACET[c.s])l.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0]*BW,p[1]*BH));x.stroke();x.globalAlpha=1}
+ if(!hid&&full<1){x.globalAlpha=.32;x.fillStyle='#000';g2(x,7,BH-6,BW-14,3,1.5);x.fill();x.globalAlpha=.8;x.fillStyle=s.ink;g2(x,7,BH-6,Math.max(3,(BW-14)*full),3,1.5);x.fill();x.globalAlpha=1}
 
  x.restore();
  const ink=hid?'#b9b9c2':s.ink,num=hp>999?'999':hp;x.fillStyle=ink;x.strokeStyle=ink;x.font='700 16px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
- const mx=BW/2,my=BH/2;
+ const mx=BW/2,my=BH/2-(!hid&&full<1?1.6:0);
  if(hid)x.fillText('?',mx,my+.8);
  else if(!c.e)x.fillText(num,mx,my+.8);
  else{x.fillText(num,mx+8,my+.8);const ix=mx-9;
@@ -285,8 +309,8 @@ const LUT=Array.from({length:41},(_,i)=>{const t=clamp((i/40-.1)/.85,0,1);let d=
 let acc='';
 function tint(){const c=LUT[Math.round(clamp(heat,0,1)*40)];if(c!==acc){acc=c;document.documentElement.style.setProperty('--accent',c)}}
 
-let pops=[];
-function popup(t,x,y,k){if(fast||phase==='title')return;pops.push({t,x:clamp(x,34,W-34),y,k,l:1});if(pops.length>14)pops.shift()}
+let pops=[],tally=0;
+function popup(t,x,y,k,id){if(fast||phase==='title')return;g.font='800 23px ui-rounded,-apple-system,system-ui,sans-serif';const w=g.measureText(t).width/2+8;x=clamp(x,w,W-w);const old=id&&pops.find(p=>p.id===id);if(old){Object.assign(old,{t,x,y,l:1});return}pops.push({t,x,y,k,id,l:1});if(pops.length>14)pops.shift()}
 function draw(dt){
  const z=S*DPR;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,cv.width,cv.height);
  g.setTransform(z,0,0,z,0,0);
@@ -295,10 +319,12 @@ function draw(dt){
  if(heat>.02){const l=g.createRadialGradient(W/2,H,10,W/2,H,H);l.addColorStop(0,acc);l.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=heat*.1;g.fillStyle=l;g.fillRect(0,0,W,H);g.globalAlpha=1}
  if(shake>.1){g.translate((rnd()-.5)*shake,(rnd()-.5)*shake);shake*=Math.pow(.004,dt)}
  if(gust){g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1.5;g.lineCap='round';for(let i=0;i<9;i++){const x=((i*71+time*gust*1.6)%(W+60)+W+60)%(W+60)-30;g.beginPath();g.moveTo(x,215+i*19%170);g.lineTo(x+gust*.17,215+i*19%170);g.stroke()}}
- if(phase!=='title'&&b.hits>1){ // the hit count sits large behind the wall
-  const f=Math.min(1,b.hits/90);g.globalAlpha=.07+f*.09;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${110+f*50}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.fillText(b.hits,W/2,300);g.globalAlpha=1}
- const fog=boss('fog');
+ tally+=((phase==='play'&&$('#hint').classList.contains('hide')?1:0)-tally)*Math.min(1,dt*9);
+ if(phase!=='title'&&b.hits>1&&tally>.02){ // the hit count sits large behind the wall
+  const f=Math.min(1,b.hits/90);g.globalAlpha=(.07+f*.09)*tally;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${110+f*50}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.fillText(b.hits,W/2,300);g.globalAlpha=1}
+ const fog=boss('fog');if(b.fall!=null)b.fall+=dt;
  b.grid.forEach((q,i)=>{if(!q||q.t<=0)return;const[x,y]=cellXY(i),t=q.t,e=1-Math.pow(1-t,3),dy=(1-e)*-40-slide,n=Math.exp(-dt*16),ox=q.nx||0,oy=q.ny||0;q.nx=ox*n;q.ny=oy*n;g.globalAlpha=Math.min(1,t*2.5);
+  if(b.fall!=null){const f=Math.max(0,b.fall-(ROWS-Math.floor(i/COLS))*.035-(i*37%11)*.012);if(calm.matches)g.globalAlpha=Math.max(0,1-b.fall*4);else{g.save();g.translate(x+BW/2,y+BH/2+f*f*1500-f*70);g.rotate(f*((i*53%9)-4)*.35);g.drawImage(sprite(q,q.hp,fog,false),-BW/2-1,-BH/2-1,BW+2,BH+2);g.restore()}if(!calm.matches)return}
   g.drawImage(sprite(q,q.hp,fog,phase!=='title'&&dud(q)),x-1+ox,y-1+dy+oy,BW+2,BH+2);
   if(q.f>0){g.globalAlpha=q.f*.6;g.fillStyle='#fff';g2(g,x+ox,y+oy,BW,BH,8);g.fill()}
   if(phase==='play'&&canAim()&&i>=(LAST-(boss('press')?2:1))*COLS){g.globalAlpha=.45+.45*Math.sin(time*5);g.strokeStyle='#c76f6a';g.lineWidth=2.2;g2(g,x-2,y-2,BW+4,BH+4,9.5);g.stroke()}});
@@ -307,7 +333,7 @@ function draw(dt){
  g.globalAlpha=1;
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=430*dt;p.l-=dt*1.7;if(p.l>0){g.globalAlpha=p.l;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.s*.42,0,7);g.fill()}}
  parts=parts.filter(p=>p.l>0);g.globalAlpha=1;
- for(const p of pops){p.l-=dt*1.35;if(p.l<=0)continue;const e=calm.matches?0:(1-p.l)*30,z=p.k===2?22:15;g.globalAlpha=Math.min(1,p.l*2.2);g.font=`800 ${z+(p.l>.85?(p.l-.85)*40:0)}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(0,0,0,.5)';g.strokeText(p.t,p.x,p.y-e);g.fillStyle=['#b0d4b1','#d79769','#c7c083'][p.k];g.fillText(p.t,p.x,p.y-e)}
+ for(const p of pops){p.l-=dt*1.35;if(p.l<=0)continue;const e=calm.matches?0:(1-p.l)*30,z=p.k===2?22:15;g.globalAlpha=Math.min(1,p.l*2.2);g.font=`800 ${z+(p.l>.85?(p.l-.85)*40:0)}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.lineJoin='round';g.strokeStyle='rgba(12,12,14,.78)';g.strokeText(p.t,p.x,p.y-e);g.fillStyle=/^[+×]/.test(p.t)?['#c9e8ca','#f2bd97','#ebe4ae'][p.k]:'#fff';g.fillText(p.t,p.x,p.y-e)}
  pops=pops.filter(p=>p.l>0);g.globalAlpha=1;
  for(const o of bolts){o.l-=dt*3.6;if(o.l>0){g.globalAlpha=Math.min(1,o.l*1.4);g.lineCap=g.lineJoin='round';for(const[c,w]of[['rgba(228,219,164,.35)',7],['#f7f2d8',2]]){g.strokeStyle=c;g.lineWidth=w*o.l;g.beginPath();o.p.forEach(p=>g.lineTo(...p));g.stroke()}}}
  bolts=bolts.filter(o=>o.l>0);g.globalAlpha=1;
@@ -327,11 +353,14 @@ function draw(dt){
   for(const o of balls){const l=g.createRadialGradient(o.x,o.y,o.r*.6,o.x,o.y,o.r*4.2);l.addColorStop(0,'rgba(255,255,255,.2)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.arc(o.x,o.y,o.r*4.2,0,7);g.fill()}g.globalAlpha=1}
  for(const o of balls){ // the smear is the ball's real path over the last few frames
   o.tr.push(o.x,o.y);{const max=14+Math.round(slow*17)*2;while(o.tr.length>max)o.tr.splice(0,2)}
-  if(!calm.matches){g.strokeStyle=o.t==='plain'?acc:o.ink!=null?COL[o.ink].c:BALL[o.t].c;g.lineCap='round';for(let k=2;k<o.tr.length;k+=2){g.globalAlpha=k/o.tr.length*.4;g.lineWidth=o.r*1.7*(k/o.tr.length);g.beginPath();g.moveTo(o.tr[k-2],o.tr[k-1]);g.lineTo(o.tr[k],o.tr[k+1]);g.stroke()}g.globalAlpha=1}
+  if(!calm.matches)tail(o,o.t==='plain'?acc:o.ink!=null?COL[o.ink].c:BALL[o.t].c);
   orb(o.x,o.y,o.r,o.gone>2?'plain':o.t,o.ink!=null?COL[o.ink].c:undefined)}
  g2(g,.4,.4,W-.8,H-.8,20);g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=.8;g.stroke();
  g.restore()}
 
+// one tapered shape along the path, so the smear is even from end to end
+function tail(o,c){const p=o.tr,n=p.length/2;if(n<3)return;const L=[],Q=[];for(let k=0;k<n;k++){const a=Math.max(0,k-1)*2,z=Math.min(n-1,k+1)*2,dx=p[z]-p[a],dy=p[z+1]-p[a+1],l=Math.hypot(dx,dy)||1,w=o.r*.86*k/(n-1);L.push([p[k*2]-dy/l*w,p[k*2+1]+dx/l*w]);Q.push([p[k*2]+dy/l*w,p[k*2+1]-dx/l*w])}
+ const e=(n-1)*2,s=g.createLinearGradient(p[0],p[1],p[e],p[e+1]);s.addColorStop(0,c+'00');s.addColorStop(1,c+'80');g.fillStyle=s;g.beginPath();L.forEach(q=>g.lineTo(...q));Q.reverse().forEach(q=>g.lineTo(...q));g.fill()}
 function pullAt(){if(!pull)return[LX,LY];const l=Math.hypot(pull.dx,pull.dy)||1,k=130*(1-Math.exp(-l/130))/l*.42;return[LX+pull.dx*k,Math.min(H-16,LY+pull.dy*k)]}
 function goo(ax,ay,ar,bx,by,br,z){
  const d=Math.hypot(bx-ax,by-ay),t=Math.atan2(by-ay,bx-ax),nx=-Math.sin(t),ny=Math.cos(t),w=Math.min(ar,br)*Math.max(.35,1-d/90),mx=(ax+bx)/2,my=(ay+by)/2;
@@ -345,9 +374,10 @@ function orb(x,y,r,t,c=BALL[t].c){const l=g.createRadialGradient(x-r*.3,y-r*.42,
  g.globalAlpha=t==='ghost'?.78:t==='glass'?.7:1;if(t!=='plain'){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.fillStyle=l;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;}
 let last=0;
 // hold the screen during a shot and time drags: the balls, sparks, sounds and taps all stretch together
-let hold=null,slow=0;const aloft=()=>phase==='play'&&!paused&&!!(fire||balls.length),warp=()=>1-.72*slow,sag=()=>phase==='play'?slow:0;
-function slowly(raw){const to=hold&&aloft()?1:0,was=slow;if(slow===to)return;slow=to?Math.min(1,slow+raw/.2):Math.max(0,slow-raw/.32);if(to&&!was)sfx.sink();if(!to&&was===1&&phase==='play')sfx.rise();
- $('#app').classList.toggle('slow',to===1);if(desk){const t=ac.currentTime;desk.top.frequency.setTargetAtTime(4200-2900*slow,t,.05);desk.wet.gain.setTargetAtTime(.16+.3*slow,t,.05);desk.low.gain.setTargetAtTime(4+4*slow,t,.05)}}
+let hold=null,slow=0,moment=0; // moment is the short slow down when a shot reaches the target
+const aloft=()=>phase==='play'&&!paused&&!!(fire||balls.length),warp=()=>1-.72*slow,sag=()=>phase==='play'?slow:0;
+function slowly(raw){moment=Math.max(0,moment-raw);const to=(hold||moment)&&aloft()?1:0,was=slow;if(slow===to)return;slow=to?Math.min(1,slow+raw/.2):Math.max(0,slow-raw/.32);if(to&&!was)sfx.sink();if(!to&&was===1&&phase==='play')sfx.rise();
+ $('#app').classList.toggle('slow',to===1&&!!hold);if(desk){const t=ac.currentTime;desk.top.frequency.setTargetAtTime(4200-2900*slow,t,.05);desk.wet.gain.setTargetAtTime(.16+.3*slow,t,.05);desk.low.gain.setTargetAtTime(4+4*slow,t,.05)}}
 const letUp=()=>{hold=null};
 function frame(t){
  requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;slowly(raw);
@@ -391,7 +421,7 @@ const ui={
  off(){thock(277,.24);thock(185,.3,.06)},
  no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
  tick(p=0){feel('tick');hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
-const KIND={start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
+const KIND={level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
 // a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
 const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
@@ -466,7 +496,7 @@ const dot=(o,c='')=>`<i class="orb ${c}" style="--c:${BALL[o.t].c}">${o.d?'+'+o.
 const txt=(s,v)=>{const e=$(s);if(e.textContent!==''+v){e.textContent=v;return e}};
 const pop=e=>{if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}};
 // numbers glide to their new value
-const rolls=new Map();
+const rolls=new WeakMap();
 function roll(e,to,pre='',ms=480){if(typeof e==='string')e=$(e);const from=e._v??to;e._v=to;cancelAnimationFrame(rolls.get(e));const set=v=>e.textContent=pre+fmt(v);
  if(e.className.includes('sum')&&!calm.matches){}else if(calm.matches||from===to||to<from&&!pre){set(to);return}
  const t0=performance.now(),a=e.className.includes('sum')?0:from;(function f(n){const k=clamp((n-t0)/ms,0,1),v=a+(to-a)*(1-Math.pow(1-k,3));set(k<1?Math.round(v):to);if(k<1)rolls.set(e,requestAnimationFrame(f));else pop(e)})(t0)}
@@ -489,45 +519,52 @@ function intro(){const e=$('#intro');e.children[0].textContent=blindName(run.bi)
 const short=v=>v<1e5?fmt(v):v<1e9?(v<1e6?Math.floor(v/1e3)+'K':(Math.floor(v/1e4)/100)+'M'):fmt(v);
 const ring=(a,z)=>{for(const[k,v]of[['#proj',a],['#bar',z]]){const q=clamp(v/b.target,0,1),e=$(k);e.style.strokeDashoffset=1-q;e.style.opacity=q<.004?0:q<1?'':1}const p=Math.floor(a/b.target*100),e=$('#pct'),t=p>=100?'ok':p+'%';$('#ring').classList.toggle('done',p>=100);if(e._t!==t){e._t=t;if(p>=100)e.innerHTML=ico('check');else e.textContent=t}};
 function calc(){pop(txt('#cc',short(b.p)));pop(txt('#mm',short(b.m)));txt('#hn',b.hits?b.hits+(b.hits===1?' hit, ':' hits, ')+b.n+' broken':'This shot');
- const now=b.score+b.p*b.m*(b.hits?1:0);ring(now,b.score);
- if(phase==='play'&&now>=b.target&&!b.won){b.won=true;hint('Target reached',1600);sfx.near();bump('#ring','full')}}
+ const now=b.score+b.p*b.m*(b.hits?1:0);if(b.hits){const e=$('#pts');cancelAnimationFrame(rolls.get(e));e._v=Math.round(now);e.textContent=e._v<1e6?fmt(e._v):short(e._v);e.classList.add('live')}ring(now,b.score);
+ if(phase==='play'&&now>=b.target&&!b.won){b.won=true;hint('Target reached',1600);moment=calm.matches||opt.quick?0:.7;sfx.near();bump('#ring','full')}}
 function hud(){
  if(!run||phase==='title')return;const pl=phase==='play'||phase==='score';
- txt('#bn',phase==='shop'?'Shop':blindName(run.bi));
- txt('#bs',pl&&b.boss?bossText():run.floor>8?`Stage ${run.floor}, endless`:`Stage ${run.floor} of 8`);
+ txt('#bn',phase==='ending'?'You broke it down':phase==='shop'?'Shop':blindName(run.bi));
+ txt('#bs',phase==='ending'?'All eight stages beaten'+(run.day?' in the daily run':' in '+inMode()):pl&&b.boss?bossText():run.floor>8?`Stage ${run.floor}, endless`:`Stage ${run.floor} of 8`+(hard(2)?', level '+run.level:''));
  roll('#cash',run.money,'$');
- if(b){pop(txt('#nh',b.hands));pop(txt('#nb',run.hp));roll('#pts',b.score);txt('#tgt','of '+fmt(b.target)+' to win');ring(b.score,b.score)}
- tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points for each hit × Mult for each break</p>';
+ if(b){pop(txt('#nh',b.hands-(b.out?1:0)));pop(txt('#nb',run.hp));if(!b.hits){$('#pts').classList.remove('live');roll('#pts',b.score)}txt('#tgt','of '+fmt(b.target)+' to win');ring(b.score,b.score)}
+ tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'||phase==='ending'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points for each hit × Mult for each break</p>'+(phase==='shop'?'<div class="more">'+extras()+'</div>':'');
  if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h}strip()}}
-function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 ${tone(j.id)}${!i&&muted()?' off':''}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}">${ico(TENANT[j.id].i)}<small>${TENANT[j.id].n}</small><em>${TENANT[j.id].d}</em></button>`:'<div class="jk g2 none"><em>Empty slot</em></div>'}
+function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 ${tone(j.id)}${j.up?' plus':''}${i===offI()?' off':''}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}">${ico(TENANT[j.id].i)}<small>${TENANT[j.id].n}${gem(j.up)}</small><em>${says(TENANT[j.id],j.up)}</em></button>`:`<div class="jk g2 none"><em>${slots()-i>1?slots()-i+' empty slots':'Empty slot'}</em></div>`}
  const e=$('#ten');e.classList.toggle('rows',slots()<6);if(e._h!==h){e._h=h;e.innerHTML=h}}
 let hT=0;function hint(s,ms){if(fast)return;if(s==='Pull back and let go'&&(run?.vol>5||b?.grid.some((q,i)=>q&&i>=7*COLS)))s='';const e=$('#hint');clearTimeout(hT);if(!s||phase==='title'){e.classList.add('hide');return}e.textContent=s;e.classList.remove('hide');if(ms)hT=setTimeout(()=>e.classList.add('hide'),ms)}
 
 function setPhase(p){if(fast){phase=p;return}
  phase=p;if(run&&p!=='title'&&p!=='score')run.phase=p;
- const scr=['select','won','shop','over'].includes(p);B.className=[p==='title'?'title':'',scr?'scr':'',p==='over'?'shop ended':p==='shop'||p==='select'?'shop':p==='won'?'won':'',p==='play'||p==='score'?'live':''].join(' ');
+ const scr=['select','won','shop','over','ending'].includes(p);B.className=[p==='title'?'title':'',scr?'scr':'',p==='over'?'shop ended':p==='ending'?'shop ended fin':p==='shop'||p==='select'?'shop':p==='won'?'won':'',p==='play'||p==='score'?'live':''].join(' ');
  if(scr){heat=0;tint();$('#slab').classList.remove('on');$('#intro').classList.remove('on');SCREEN[p]()}
  if(p==='title')title();
- if(p==='play'||p==='title')lay();hud()}
+ if(p==='play'||p==='title')lay();if(p==='over'){requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#bar').style.transition='';hud()}))}else hud()}
 const edge=e=>{const low=e.closest('#screen')?96:30;e.style.setProperty('--t',Math.min(26,e.scrollTop)+'px');e.style.setProperty('--b',Math.min(low,Math.max(0,e.scrollHeight-e.clientHeight-e.scrollTop))+'px')},edges=()=>document.querySelectorAll('.scroll').forEach(edge);
 addEventListener('scroll',e=>e.target.classList?.contains('scroll')&&edge(e.target),true);addEventListener('resize',()=>requestAnimationFrame(edges));
 const screen=(h,again)=>{const e=$('#screen'),y=again?e.querySelector('.scroll')?.scrollTop:0;e.innerHTML=h;const s=e.querySelector('.scroll');if(again)s.scrollTop=y;else s.classList.add('enter');edge(s)};
 const tone=k=>/^c\d$/.test(k)?'k'+k[1]:'r'+TENANT[k].r;
 const row=(i,c,n,d,end,cl='')=>`<div class="row ${cl}"><span class="ico g2 ${c}">${i[0]==='<'?i:ico(i)}</span><div><b>${n}</b><p>${d}</p></div>${end}</div>`;
+const freshRows=()=>run.fresh?.length?`<div class="hd">${run.fresh.length>1?'Goals':'Goal'} reached</div><div class="list g2">${run.fresh.map(k=>row(GOAL[k].i,'r1',GOAL[k].n,GOAL[k].d,ico('check'),'did')).join('')}</div>`:'';
+const sale=(g,l)=>{const s=run.shop,o=good(g);return row(o.i,o.c,o.n+gem(o.up),o.d,g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`,g.sold?'gone':'')};
+const extras=()=>run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${sale({t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor},'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each stage.</p>`:'';
 const SCREEN={
- select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi;return row(['circle','square','diamond'][i],now?'r0':i===2?'tp':'',blindName(i),`Score ${fmt(target(run.floor,i))}. Pays $${[3,4,5][i]}`+(i===2?'<br>'+bossText():''),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':'')}).join('');
+ select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi;return row(['circle','square','diamond'][i],now?'r0':i===2?'tp':'',blindName(i),`Score ${fmt(target(run.floor,i))}. Pays ${reward(i)?'$'+reward(i):'nothing'}`+(i===2?'<br>'+bossText():''),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':'')}).join('');
   screen(`<div class="scroll"><h2>Stage ${run.floor}</h2><div class="list g2">${r}</div><p class="ft">Every hit adds Points. Every brick you break adds Mult. They multiply when the shot ends. Don’t let the wall reach the line.</p></div>
   <div id="acts"><button class="btn round glass" data-a="deck" aria-label="Your balls">${ico('layers')}</button><button class="btn go" data-a="start">Play ${run.bi<2?'round '+(run.bi+1):'boss'}</button></div>`)},
  won(){const w=run.won,t=run.pay.reduce((a,p)=>a+p[1],0);
-  screen(`<div class="scroll"><h2>${w.saved?'Saved by a second chance':'Round beaten'}</h2><div class="list g2">${run.pay.map((p,i)=>`<div class="row pl seq" style="--i:${i}"><div>${p[0]}</div><b class="num">$${p[1]}</b></div>`).join('')}<div class="row pl seq" style="--i:${run.pay.length}"><div><b>Total</b></div><b class="tot num" id="wt">$0</b></div></div>${w.u?`<div class="list g2 extra">${row('play','r0',w.u+' unlocked','A new way to start. You’ll find it when you begin a new run','')}</div>`:''}<p class="ft">You scored ${fmt(w.s)} against ${fmt(w.t)}. Interest pays $1 for every $5 you keep. Extra score pays $1 each time you beat the target again.</p></div><div id="acts"><button class="btn go" data-a="cash">Collect $${t}</button></div>`);
+  screen(`<div class="scroll"><h2>${w.saved?'Saved by a second chance':'Round beaten'}</h2><div class="list g2">${run.pay.map((p,i)=>`<div class="row pl seq" style="--i:${i}"><div>${p[0]}</div><b class="num">$${p[1]}</b></div>`).join('')}<div class="row pl seq" style="--i:${run.pay.length}"><div><b>Total</b></div><b class="tot num" id="wt">$0</b></div></div>${w.u?`<div class="list g2 extra">${row('play','r0',w.u+' unlocked','A new way to start. You’ll find it when you begin a new run','')}</div>`:''}${freshRows()}<p class="ft">You scored ${fmt(w.s)} against ${fmt(w.t)}. Interest pays $1 for every $5 you keep. Extra score pays $1 each time you beat the target again.</p></div><div id="acts"><button class="btn go" data-a="cash">Collect $${t}</button></div>`);
   const tk=token,e=$('#wt');let sum=0;e._v=0;run.pay.forEach((p,i)=>{sum+=p[1];const v=sum;setTimeout(()=>{if(tk===token&&phase==='won'){sfx.coin(i);roll(e,v,'$',200)}},620+i*230)})},
- shop(again){const s=run.shop,r=(g,l)=>{const o=good(g);return row(o.i,o.c,o.n,o.d,g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`,g.sold?'gone':'')};
-  screen(`<div class="scroll"><div class="list g2">${s.it.map((g,i)=>r(g,'it'+i)).join('')}</div><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>r(g,'pk'+i)).join('')}</div>${run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${r({t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor},'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each stage.</p>`:''}</div>
+ shop(again){const s=run.shop;
+  screen(`<div class="scroll"><div class="hd">For sale</div><div class="list g2">${s.it.map((g,i)=>sale(g,'it'+i)).join('')}</div><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>sale(g,'pk'+i)).join('')}</div><div class="narrow">${extras()}</div></div>
   <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your balls, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true)},
  over(){const p=clamp(Math.floor(b.score/b.target*100),0,99),up=Object.values(HOUSE).find(h=>h.f>best.floor);
-  screen(`<div class="scroll"><h2>${run.why}</h2><div class="near g2"><div><b class="num">${p>84?'So close, '+p+'%':p+'% of the way'}</b><span class="num">${fmt(b.score)} of ${fmt(b.target)}</span></div><i style="--p:${p}%"></i></div><div class="list g2">${[['Reached','Stage '+run.lost],['Bricks broken',fmt(run.broke)],['Best shot',fmt(run.best)+(run.best>0&&run.best>=best.volley?', a new record':'')],...run.best<best.volley?[['Your record shot',fmt(best.volley)]]:[]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div>${up?`<p class="ft">Beat stage ${up.f} to unlock ${up.n}.</p>`:''}</div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="new" data-k="${run.house}">Play again</button></div>`)}};
+  screen(`<div class="scroll"><h2>${p>84?'So close':run.why}</h2><div class="list g2">${[['Reached','Stage '+run.lost],['Bricks broken',fmt(run.broke)],['Best shot',fmt(run.best)+(run.best>0&&run.best>=best.volley?', a new record':'')],...run.best<best.volley?[['Your record shot',fmt(best.volley)]]:[]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div>${freshRows()}${run.day?`<p class="ft">Your best daily run on this day is ${Math.min(24,best.day?.d===run.day?best.day.n:beaten())} of 24 rounds.</p>`:up?`<p class="ft">Beat stage ${up.f} to unlock ${up.n}.</p>`:''}</div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="new" data-k="${run.day?'daily':run.house}" data-l="${run.level||1}">Play again</button></div>`);
+  $('#bar').style.transition='none';$('#bar').style.strokeDashoffset=1;$('#bar').style.opacity=0},
+ // all eight stages beaten: how the run went, with the perks that did it alongside
+ ending(){screen(`<div class="scroll"><div class="hero g2"><span>Best shot</span><b class="num sum" id="eb">0</b></div><div class="list g2">${[['Bricks broken',fmt(run.broke)],['Shots taken',fmt(run.vol)],['Balls',run.flock.length],['Money','$'+run.money],...run.best<best.volley?[['Your record shot',fmt(best.volley)]]:[]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div><p class="ft">${run.day||(run.level||1)>4?'':`${HOUSE[run.house].n} level ${(run.level||1)+1} is open. `}Keep going and the targets climb fast.</p></div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="endless">Keep going</button></div>`);
+  setTimeout(()=>{if(phase==='ending'){roll('#eb',run.best,'',1100);confetti()}},380)}};
 function title(){
- $('#ver').textContent='Version '+VERSION+'. '+NEWS;
+ $('#hint').classList.add('hide');$('#ver').textContent='Version '+VERSION+'. '+NEWS;
  token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;for(let r=0;r<6;r++)fillRow(r);for(const q of b.grid)if(q)q.hp=1+ri(3);botT=.5;
  const sv=store.get('run3',null);$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<button class="btn round glass" data-a="coll" aria-label="Collection">${ico('trophy')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button><button class="btn round glass" data-a="set" aria-label="Settings">${ico('gear')}</button>`}
 
@@ -536,7 +573,7 @@ let back=null,popLock=false;
 let byeT=0;
 function open(h,{lock,alert}={}){const p=$('#pop'),q=$('#panel');popLock=!!lock;paused=true;clearTimeout(byeT);q.style.cssText='';p.className='on';q.className='glass g2'+(lock?' lock':'')+(alert?' alert':'');
  q.innerHTML=h+(lock||alert?'':`<button class="x" data-a="close" aria-label="Close">${ico('x')}</button>`);void q.offsetWidth;q.classList.add('form')}
-function close(){const p=$('#pop');if(p.className==='on'&&!calm.matches){p.className='bye';clearTimeout(byeT);byeT=setTimeout(()=>{p.className='';$('#panel').style.cssText=''},250)}else p.className='';paused=false;ease=0;const f=back;back=null;f?.();hud();if(phase==='shop')SCREEN.shop(true)}
+function close(){document.activeElement?.blur?.();const p=$('#pop');if(p.className==='on'&&!calm.matches){p.className='bye';clearTimeout(byeT);byeT=setTimeout(()=>{p.className='';$('#panel').style.cssText=''},250)}else p.className='';paused=false;ease=0;const f=back;back=null;f?.();hud();if(phase==='shop')SCREEN.shop(true)}
 // sheets follow your finger, and close if you pull or flick them down
 let drag=null;
 $('#panel').addEventListener('pointerdown',e=>{const q=$('#panel');if(popLock||q.classList.contains('alert')||e.target.closest('button,textarea,.scroll')||$('#pop').className!=='on')return;drag={id:e.pointerId,y:e.clientY,t:e.timeStamp,d:0};q.classList.remove('form');q.style.transition='none'});
@@ -546,18 +583,18 @@ addEventListener('pointerup',letGo);addEventListener('pointercancel',letGo);
 const bts=h=>`<div class="bts">${h}</div>`;
 const alertPop=(t,m)=>open(`<h3>${t}</h3><p class="lead">${m}</p>${bts('<button class="btn go" data-a="close">OK</button>')}`,{alert:1});
 function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
- open(`<div class="who"><span class="ico g2 ${tone(j.id)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} perk</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
-function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length}</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
+ open(`<div class="who"><span class="ico g2 ${tone(j.id)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${j.up?'Special '+['common','uncommon','rare'][o.r]:['Common','Uncommon','Rare'][o.r]} perk</p></div></div><p class="lead">${says(o,j.up)}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
+function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length} ${ico('chevron-right')}</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
 const flip=(k,c,i,n,d)=>`<button class="row" data-a="opt" data-k="${k}" role="switch" aria-checked="${opt[k]}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${n}</b><p>${d}</p></div><i class="sw ${opt[k]?'on':''}"></i></button>`;
 function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Hold the board during a shot to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="moving"><span class="ico g2 tg">${ico('swap')}</span><div><b>Move your save</b><p>Take it to another icon or phone</p></div><em>${ico('chevron-right')}</em></button><button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
-const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection and best shot will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
+const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection, goals and best shot will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
 // Moving a save. Every home screen icon has its own storage, so the save travels as text on the clipboard.
 const saveCode=()=>{save();return'BREAK1.'+btoa(unescape(encodeURIComponent(JSON.stringify({best,opt,run:store.get('run3',null)}))))};
 // Only a code this game could have made gets through. Text in it ends up on the page, so nothing that looks like markup may pass.
 function readCode(t){try{const m=/BREAK1\.([A-Za-z0-9+/=]+)/.exec(t.replace(/\s+/g,''));const o=JSON.parse(decodeURIComponent(escape(atob(m[1])))),n=Number.isFinite;
  const clean=v=>typeof v==='string'?!/[<>"&`]/.test(v):!v||typeof v!=='object'||Object.entries(v).every(([k,q])=>clean(k)&&clean(q));
  if(!clean(o)||!n(o.best.floor)||!n(o.best.volley)||!Array.isArray(o.best.seen))return null;const r=o.run?.run;
- if(o.run&&!(HOUSE[r.house]&&BOSS[r.boss]&&n(r.floor)&&n(r.money)&&n(r.hp)&&n(r.bi)&&n(o.run.nid)&&Array.isArray(r.perks)&&r.lv.length===4&&r.ten.every(j=>TENANT[j.id])&&r.flock.length&&r.flock.every(q=>BALL[q.t])&&(r.phase!=='play'||o.run.b?.grid?.length===COLS*ROWS)))return null;
+ if(o.run&&!(HOUSE[r.house]&&BOSS[r.boss]&&n(r.floor)&&n(r.money)&&n(r.hp)&&n(r.bi)&&n(o.run.nid)&&Array.isArray(r.perks)&&r.lv.length===4&&r.ten.every(j=>TENANT[j.id]&&(!j.up||PLUS[j.up]))&&r.flock.length&&r.flock.every(q=>BALL[q.t])&&(!r.shop||[...r.shop.it,...r.shop.packs].every(g=>({tenant:TENANT,ball:BALL,pack:PACK,plan:COL}[g.t]||{})[g.k]&&(!g.up||PLUS[g.up])))&&(r.level==null||n(r.level)&&r.level>0&&r.level<6)&&(!r.perkOffer||PERK[r.perkOffer])&&(!r.pack||PACK[r.pack.k]&&Array.isArray(r.pack.l)&&r.pack.l.every(o=>o.id||({tenant:TENANT,plan:COL,ball:BALL,mix:ENH}[o.t]||{})[o.k]))&&(r.phase!=='play'||o.run.b?.grid?.length===COLS*ROWS)))return null;
  return o}catch{return null}}
 let incoming=null;
 function movePop(){open(`<h3>Move your save</h3><p class="lead">Copy it here, then open the other icon and paste it on this same page.</p><div class="scroll"><button class="row" data-a="copy"><span class="ico g2 r0">${ico('copy')}</span><div><b>Copy save</b><p>Your run, unlocks, collection and best shot</p></div></button><button class="row" data-a="paste"><span class="ico g2 r1">${ico('clipboard')}</span><div><b>Paste save</b><p>Replaces what’s on this icon</p></div></button></div>`);back=setPop}
@@ -566,55 +603,73 @@ function offer(t){incoming=readCode(t);if(!incoming)return false;const r=incomin
  open(`<h3>Load this save?</h3><p class="lead">${r?`A run on stage ${r.floor}`:'No run in progress'}, ${s.seen.length} perks found and a best shot of ${fmt(s.volley)}. It replaces what’s on this icon.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="usesave">Load</button>')}`,{alert:1});back=movePop;return true}
 function deckPop(){const m={};run.flock.forEach(o=>{const k=o.t+(o.d||0)+'.'+(o.v||0)%10;(m[k]||(m[k]={o,n:0})).n++});
  open(`<h3>Your balls</h3><p class="lead">${run.flock.length} of them, fired in this order.</p><div class="strip">${run.flock.map(o=>dot(o)).join('')}</div><div class="scroll">${Object.values(m).map(({o,n})=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}${n>1?' × '+n:''}</b><p>${BALL[o.t].t}${o.d?'. Upgraded, +'+o.d+' damage':''}${o.t==='grow'?`. ${10-(o.v||0)%10} to go`:''}</p></div></div>`).join('')}</div>`)}
+const tabs=(on)=>`<div class="seg" role="tablist">${[['coll','Perks'],['goals','Goals']].map(([a,n])=>`<button role="tab" data-a="${a}" aria-selected="${a===on}" class="${a===on?'on':''}">${n}</button>`).join('')}</div>`;
+function goalPop(){const l=Object.entries(GOAL).sort((a,z)=>best.goals.includes(z[0])-best.goals.includes(a[0]));
+ open(`<h3>Collection</h3>${tabs('goals')}<p class="lead">${best.goals.length} of ${l.length} goals reached.</p><div class="scroll">${l.map(([k,o])=>{const y=best.goals.includes(k);return row(y?o.i:'lock',y?'r1':'tn',o.n,o.d,y?`<em aria-label="Reached">${ico('check')}</em>`:'',y?'':'dimrow')}).join('')}</div>`)}
 function collPop(){const ks=Object.keys(TENANT),got=k=>best.seen.includes(k);
- open(`<h3>Collection</h3><p class="lead">${best.seen.length} of ${ks.length} perks found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest stage beaten '+best.floor:'No stage beaten yet'}.</p><div class="scroll shelf">${['Common','Uncommon','Rare'].map((n,r)=>{const l=ks.filter(k=>TENANT[k].r===r).sort((a,z)=>got(z)-got(a));return`<p class="hd">${n}<em class="num">${l.filter(got).length} of ${l.length}</em></p><div class="cells">${l.map(k=>got(k)?`<button class="cell" data-a="peek" data-k="${k}"><span class="ico g2 ${tone(k)}">${ico(TENANT[k].i)}</span><small>${TENANT[k].n}</small></button>`:`<div class="cell" role="img" aria-label="Not found yet"><span class="ico g2 none">${ico('lock')}</span></div>`).join('')}</div>`}).join('')}</div>`)}
+ open(`<h3>Collection</h3>${tabs('coll')}<p class="lead">${best.seen.length} of ${ks.length} perks found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest stage beaten '+best.floor:'No stage beaten yet'}.</p><div class="scroll shelf">${['Common','Uncommon','Rare'].map((n,r)=>{const l=ks.filter(k=>TENANT[k].r===r).sort((a,z)=>got(z)-got(a));return`<p class="hd">${n}<em class="num">${l.filter(got).length} of ${l.length}</em></p><div class="cells">${l.map(k=>got(k)?`<button class="cell" data-a="peek" data-k="${k}"><span class="ico g2 ${tone(k)}">${ico(TENANT[k].i)}</span><small>${TENANT[k].n}</small></button>`:`<div class="cell" role="img" aria-label="Not found yet"><span class="ico g2 none">${ico(TENANT[k].i)}</span></div>`).join('')}</div>`}).join('')}</div>`)}
 function peekPop(k){const o=TENANT[k];open(`<div class="who"><span class="ico g2 ${tone(k)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} perk, $${o.$}</p></div></div><p class="lead">${o.d}</p>${bts('<button class="btn" data-a="close">Done</button>')}`);back=collPop}
-function housePop(){open(`<h3>Choose a mode</h3><div class="scroll">${Object.entries(HOUSE).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'r0':'tn',o.n,y?o.d:`Beat stage ${o.f} to unlock`,y?`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`)}
+function levelPop(k){const o=HOUSE[k],top=lvOf(k);open(`<h3>${o.n}</h3><p class="lead">Each level adds to the ones before it.</p><div class="scroll">${LEVEL.map((d,i)=>{const y=i<=top;return row(y?i<top?'trophy':o.i:'lock',y?i<top?'r1':'r0':'tn','Level '+(i+1),y?d:d+`. Beat level ${i} to unlock`,y?`<button class="get" data-a="new" data-k="${k}" data-l="${i+1}" aria-label="Start ${o.n}, level ${i+1}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`);back=housePop}
+function housePop(){const d=today(),n=best.day?.d===d?best.day.n:0;open(`<h3>Choose a mode</h3><div class="scroll">${row('calendar','r1','Daily run',`${HOUSE[dayHouse(d)].n} today. Everyone gets the same walls and shops`+(n?`. Your best is ${n} ${n===1?'round':'rounds'}`:''),'<button class="get" data-a="new" data-k="daily" aria-label="Start the daily run">Start</button>')}${Object.entries(HOUSE).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'r0':'tn',o.n+(best.won.includes(k)?`<span class="mark" role="img" aria-label="Beaten">${ico('trophy')}</span>`:''),y?o.d+(lvOf(k)?`. Level ${lvOf(k)} beaten`:''):`Beat stage ${o.f} to unlock`,y?lvOf(k)?`<button class="get" data-a="level" data-k="${k}" aria-label="Choose a level of ${o.n}">Levels</button>`:`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`)}
 const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. All your balls follow the same line. Slide back up to cancel.'],['hourglass','Hold for slow motion','Press and hold the board while the balls are moving.'],['layers','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','Split, Bomb, Homing and Lightning balls have a chance to go off every time they hit a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['planet','Collect perks','Between rounds, buy balls and perks that bend the scoring. They score in order, so add Mult before you multiply it.']].map((r,i)=>row(r[0],['r0','tn','ti','k2','tp','tg'][i],r[1],r[2],'')).join('')}<p class="hd">Special bricks</p>${Object.values(ENH).map((o,i)=>row(o.i,'k'+i%3,o.n,o.d,'')).join('')}</div>`);
 let opts=[];
-function openPack(k){
- if(k==='gym'||k==='dup'){const kind=o=>o.t+(o.d||0);opts=shuffle(run.flock.slice()).filter((o,i,l)=>k==='gym'||l.findIndex(z=>kind(z)===kind(o))===i).slice(0,4).map(o=>({t:k,o}));
+function packOpts(k){fixed('pack'+k+(run.rolls||0),()=>{
+ if(k==='gym'||k==='dup'){const kind=o=>o.t+(o.d||0);opts=shuffle(run.flock.slice()).filter((o,i,l)=>k==='gym'||l.findIndex(z=>kind(z)===kind(o))===i).slice(0,4).map(o=>({t:k,o}));return}
+ const two=k==='tenant'||k==='rare',min=k==='rare'?1:0,ks=two?[rollTenant([],min)]:shuffle(k==='plan'?[0,1,2,3]:k==='mix'?Object.keys(ENH):Object.keys(BALL).slice(1)).slice(0,k==='plan'?2:3);if(two)ks.push(rollTenant(ks,min));opts=ks.map(q=>({t:two?'tenant':k,k:q}));})}
+function openPack(k,l){if(l)opts=l.map(o=>o.id?{t:o.t,o:run.flock.find(q=>q.id===o.id)}:o).filter(o=>!o.t.match(/gym|dup/)||o.o);else packOpts(k);
+ if(k==='gym'||k==='dup'){
   open(`<h3>${PACK[k].n}</h3><p class="lead">${k==='gym'?'Choose a ball to do +2 damage for good.':'Choose a ball to copy, upgrades and all.'}</p><div class="scroll">${opts.map(({o},i)=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}</b><p>${k==='gym'?`${dmg(o)} to ${dmg(o)+2} damage`:BALL[o.t].t+(o.d?`. Upgraded, +${o.d} damage`:'')}</p></div><button class="get" data-a="take" data-i="${i}">${k==='gym'?'Boost':'Copy'}</button></div>`).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true});return}
- const two=k==='tenant'||k==='rare',min=k==='rare'?1:0,ks=two?[rollTenant([],min)]:shuffle(k==='plan'?[0,1,2,3]:k==='mix'?Object.keys(ENH):Object.keys(BALL).slice(1)).slice(0,k==='plan'?2:3);if(two)ks.push(rollTenant(ks,min));opts=ks.map(q=>({t:two?'tenant':k,k:q}));
  open(`<h3>${PACK[k].n}</h3><p class="lead">Choose one.</p><div class="scroll">${opts.map((q,i)=>{const o=good(q);return row(o.i,o.c,o.n,o.d,`<button class="get" data-a="take" data-i="${i}">Take</button>`)}).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true})}
 function land(from,t){const to=t==='tenant'?$('#ten').children[run.ten.length-1]:t==='ball'||t==='gym'||t==='dup'?$('#fk'):t==='plan'?($('#lv').offsetWidth?$('#lv'):$('#blind')):t==='perk'||t==='mix'?$('#blind'):null;if(!to||!from)return;if(t==='tenant')to.classList.add('wait');flyTo(from.r,to,{html:from.h,cls:'tile '+from.c,ms:460,done:()=>{if(t==='tenant'){to.classList.remove('wait');bump0(to,'hit')}sfx.load()}})}
 const bump0=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
 const lift=e=>{const q=e?.closest('.row')?.querySelector('.ico');return q&&{r:q.getBoundingClientRect(),h:q.innerHTML,c:q.className.replace('ico','').trim()}};
-function take(i){const o=opts[i],from=lift($(`#panel [data-i="${i}"]`));if(o.t==='gym')o.o.d=(o.o.d||0)+2;else if(o.t==='dup')run.flock.push({...o.o,id:nid++});else if(o.t==='mix'){run.mix=run.mix||{};run.mix[o.k]=(run.mix[o.k]||0)+1}
- else if(o.t==='tenant'){if(run.ten.length>=slots()){$('#panel .lead').textContent='No slot for another perk.';return}addTenant(o.k)}
- else if(o.t==='plan')run.lv[o.k]++;else if(o.t==='ball')run.flock.push(ball(o.k));
+function gain(o){
+ if(o.t==='gym')o.o.d=(o.o.d||0)+2;else if(o.t==='dup')run.flock.push({...o.o,id:nid++});else if(o.t==='mix'){run.mix=run.mix||{};run.mix[o.k]=(run.mix[o.k]||0)+1}
+ else if(o.t==='tenant')addTenant(o.k);else if(o.t==='plan')run.lv[o.k]++;else if(o.t==='ball')run.flock.push(ball(o.k))}
+function take(i){const o=opts[i],from=lift($(`#panel [data-i="${i}"]`));if(o.t==='tenant'&&run.ten.length>=slots()){$('#panel .lead').textContent='No slot for another perk.';return}
+ gain(o);delete run.pack;goals();
  sfx.buy();close();land(from,o.t);save()}
+
+// a capsule drops in when a goal is reached. They queue so two never overlap
+let toasts=Promise.resolve();
+function toast(k){const o=GOAL[k];toasts=toasts.then(()=>new Promise(r=>{const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.innerHTML=`<span class="ico g2 r1">${ico(o.i)}</span><div><b>${o.n}</b><p>${o.d}</p></div>`;$('#fx').append(e);{const q=$('#screen').getBoundingClientRect(),w=e.offsetWidth/2+10;e.style.left=clamp(q.left+q.width/2,w,Math.max(w,innerWidth-w))+'px'}sfx.coin(3);
+ const X='translateX(-50%) ',up=[{transform:X+'translateY(90px) scale(.9)',opacity:0},{transform:X,opacity:1}],f=calm.matches?[{opacity:0},{opacity:1}]:up;
+ e.animate(f,{duration:calm.matches?200:480,easing:'cubic-bezier(.22,1.3,.36,1)'});setTimeout(()=>{const a=e.animate([...f].reverse(),{duration:260,easing:'ease-in',fill:'forwards'});a.onfinish=()=>{e.remove();r()}},2500)}))}
+function confetti(){if(calm.matches)return;const w=innerWidth,h=innerHeight;
+ for(let i=0;i<60;i++){const e=document.createElement('i');e.className='bit';e.style.background=COL[i%4].c;$('#fx').append(e);const x=rnd()*w,s=.7+rnd()*.8;
+  e.animate([{transform:`translate(${x}px,-30px) rotate(0) scale(${s})`},{transform:`translate(${x+(rnd()-.5)*160}px,${h+40}px) rotate(${(rnd()-.5)*720}deg) scale(${s})`}],{duration:1500+rnd()*900,delay:rnd()*700,easing:'cubic-bezier(.4,0,.8,.7)',fill:'both'}).onfinish=()=>e.remove()}}
 
 const goSelect=()=>{b=null;setPhase('select');save()};
 const lookup=l=>l==='perk'?{t:'perk',k:run.perkOffer}:l.startsWith('it')?run.shop.it[l[2]]:run.shop.packs[l[2]];
 const ACT={
- new(e){if($('#pop').classList.contains('on'))close();token++;newRun(e.dataset.k)},pickh(){housePop()},coll(){collPop()},peek(e){peekPop(e.dataset.k)},
+ new(e){if($('#pop').classList.contains('on'))close();token++;newRun(e.dataset.k,+e.dataset.l||1)},level(e){levelPop(e.dataset.k)},pickh(){housePop()},coll(e){const again=e.closest('.seg');collPop();if(again)$('#panel').classList.remove('form')},goals(){goalPop();$('#panel').classList.remove('form')},peek(e){peekPop(e.dataset.k)},
  cont(){const s=store.get('run3',null);s?load(s):housePop()},
  home(){save();back=null;$('#pop').className='';paused=false;setPhase('title')},
- menu(){if(phase==='score')rush=pauseNext=true;else menuPop()},close(){if(!popLock||event?.target?.id!=='scrim')close()},
+ menu(){if(phase==='score')rush=pauseNext=true;else menuPop()},close(){if(popLock&&event?.target?.id==='scrim')return;if(run?.pack&&popLock){delete run.pack;save()}close()},
  deck(){deckPop()},help(){helpPop();if(run)back=menuPop},set(){setPop()},wipe(){wipePop()},moving(){movePop()},
  async copy(e){const t=saveCode();try{await navigator.clipboard.writeText(t);if(e.isConnected){e.querySelector('b').textContent='Copied';e.querySelector('p').textContent='Now paste it in the other icon';e.querySelector('use').setAttribute('href','#i-check')}}catch{codePop(t,'Select all of this and copy it.')}},
  async paste(e){let t;try{t=await navigator.clipboard.readText()}catch{if(e.isConnected)codePop('','Paste your save here.');return}
   if(e.isConnected&&!offer(t))codePop('','That isn’t a save from this game. Copy it again in the other icon, then paste it here.')},
  usecode(){if(!offer($('#code').value))$('#panel .lead').textContent='That isn’t a whole save. Copy it again in the other icon, then paste it here.'},
- usesave(){const o=incoming;if(!o)return;incoming=null;Object.assign(best,{floor:o.best.floor,volley:o.best.volley,seen:o.best.seen.filter(k=>TENANT[k])});store.set('best',best);for(const k in opt)if(typeof o.opt?.[k]==='boolean')opt[k]=o.opt[k];store.set('opt',opt);haptics();store.set('run3',o.run);token++;back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
- erase(){Object.assign(best,{floor:0,volley:0,seen:[]});store.set('best',best);store.set('run3',null);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
+ usesave(){const o=incoming;if(!o)return;incoming=null;const B2=o.best,L=(l,t)=>Array.isArray(l)?l.filter(k=>t[k]):[];Object.assign(best,{floor:B2.floor,volley:B2.volley,seen:L(B2.seen,TENANT),goals:L(B2.goals,GOAL),won:L(B2.won,HOUSE),lvl:Object.fromEntries(Object.entries(B2.lvl||{}).filter(([k,v])=>HOUSE[k]&&[1,2,3,4,5].includes(v))),day:/^\d{4}-\d\d-\d\d$/.test(B2.day?.d)&&Number.isFinite(B2.day.n)?B2.day:null});goals({quiet:1});store.set('best',best);for(const k in opt)if(typeof o.opt?.[k]==='boolean')opt[k]=o.opt[k];store.set('opt',opt);haptics();store.set('run3',o.run);token++;back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
+ erase(){Object.assign(best,{floor:0,volley:0,seen:[],goals:[],won:[],lvl:{},day:null});store.set('best',best);store.set('run3',null);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
  opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']();if(e.dataset.k==='haptic')haptics()},
  start(){startRound()},
- cash(){cashOut();if(run.beat){setPhase('shop');save();run.beat=false;alertPop('You made it through','All eight stages are done. Keep going in endless, where targets climb fast.')}else{setPhase('shop');save()}},
- next(){goSelect()},
+ cash(){cashOut();goals();if(run.beat){run.beat=false;setPhase('ending');sfx.win();save()}else{setPhase('shop');save()}},
+ next(){goSelect()},endless(){setPhase('shop');save()},
  roll(){if(run.money<run.shop.roll)return;run.money-=run.shop.roll;run.shop.roll++;stock(false);sfx.toss();hud();SCREEN.shop();save()},
- buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);save()}},
- tenant(e){if(phase!=='score')tenantPop(+e.dataset.i)},
+ buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);goals();save()}},
+ tenant(e){if(phase==='over'||phase==='ending'){peekPop(run.ten[e.dataset.i].id);back=null}else if(phase!=='score')tenantPop(+e.dataset.i)},
  mv(e){const i=+e.dataset.i,z=i+ +e.dataset.d,j=run.ten;[j[i],j[z]]=[j[z],j[i]];tenants();const p=$('#panel');tenantPop(z);p.classList.remove('form');save()},
  sell(e){const j=run.ten.splice(+e.dataset.i,1)[0];run.money+=sellPrice(j);sfx.buy();close();save()},
 take(e){take(+e.dataset.i)}};
 let event=null;
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||hold!=null&&aloft())return;wake();if(t.ariaDisabled==='true'){ui.no();bump0(t,'nope');return}if(t.dataset.a==='close'&&popLock&&e.target.id==='scrim')return;event=e;if(t.dataset.a!=='opt'&&!(t.dataset.a==='menu'&&phase==='score'))ui[KIND[t.dataset.a]||'tap']();ACT[t.dataset.a]?.(t)});
+document.addEventListener('animationend',e=>{if(e.animationName==='jhit')e.target.closest('.jk')?.classList.remove('hit')});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.closest('#panel')&&!$('#pop').classList.contains('on')||hold!=null&&aloft())return;wake();if(t.ariaDisabled==='true'){ui.no();bump0(t,'nope');return}if(t.dataset.a==='close'&&popLock&&e.target.id==='scrim')return;event=e;if(t.dataset.a!=='opt'&&!(t.dataset.a==='menu'&&phase==='score'))ui[KIND[t.dataset.a]||'tap']();ACT[t.dataset.a]?.(t)});
 
 /* aiming: pull back from anywhere that isn't a button */
 $('#app').addEventListener('pointerdown',e=>{wake();if(phase==='score'){rush=true;return}if(phase!=='play'||paused||e.target.closest('[data-a]'))return;$('#intro').classList.remove('on');
- if(aloft()){hold=e.pointerId;if(held<3)store.set('held',++held);hint('');return}if(!canAim()||pull)return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
+ if(aloft()){hold=e.pointerId;if(held<3)store.set('held',++held);hint('');return}if(!canAim()||pull&&pull.id!=='key')return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
 addEventListener('pointermove',e=>{if(pull?.id!==e.pointerId)return;pull.dx=e.clientX-pull.x;pull.dy=e.clientY-pull.y;
  const n=aimed()?Math.round(aimOf()/.07):null;if(n!==pull.n){if(n!=null&&pull.n==null)feel('arm');if(n!=null&&e.timeStamp-(pull.t||0)>28){ui.tick(Math.min(1,Math.hypot(pull.dx,pull.dy)/160));pull.t=e.timeStamp}pull.n=n}});
 const release=()=>{const[x,y]=pullAt();snap={x:x-LX,y:y-LY,t:0};pull=null};
@@ -632,12 +687,15 @@ addEventListener('keydown',e=>{if(e.target.id==='code'&&e.key!=='Escape')return;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(phase==='play'&&!$('#pop').classList.contains('on'))menuPop()}});
 
 /* ---------- saving ---------- */
-function state(){return run&&run.phase&&run.phase!=='over'?clone({run,b:run.phase==='play'?b:null,nid}):null}
+function state(){if(run?.phase==='play'&&undo&&(phase==='score'||fire||balls.length))return undo;return run&&run.phase&&run.phase!=='over'?clone({run,b:run.phase==='play'?b:null,nid}):null}
 function save(){if(fast||!run)return;const s=state();store.set('run3',s)}
 function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
- if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay()}
+ if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay();
+  // left while a shot was in the air: the same shot goes again, so leaving is never a way to take one back
+  if(typeof b.aim==='number'){hint('Finishing your shot',1200);const tk=token,go=()=>{if(tk!==token||phase!=='play'||b.aim==null)return;paused?setTimeout(go,400):shoot(b.aim)};setTimeout(go,900)}}
  else if(p==='won'&&run.pay){b={score:run.won.s,target:run.won.t,hands:0,grid:[]};pot();setPhase('won')}
- else if(p==='shop'&&run.shop)setPhase('shop');else goSelect()}
+ else if(p==='shop'&&run.shop){setPhase('shop');if(run.pack)openPack(run.pack.k,run.pack.l);else if(run.beat){run.beat=false;setPhase('ending')}}
+ else if(p==='ending'&&run.shop)setPhase('ending');else goSelect()}
 // a wide safe area down one side means there's a column there that buttons can live in
 function rail(){const c=document.documentElement,q=getComputedStyle($('#probe')),r=parseFloat(q.paddingRight),l=parseFloat(q.paddingLeft),on=Math.max(r,l)>=60&&innerHeight>=500;c.classList.toggle('rail',on);c.classList.toggle('left',on&&l>r);
  const h=$('#app').offsetHeight;c.classList.toggle('short',matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&$('#probe').offsetHeight-h>20);c.style.setProperty('--ah',h+'px')}
@@ -645,12 +703,12 @@ addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
 haptics();rail();addEventListener('resize',rail);const fits=new ResizeObserver(rail);fits.observe($('#probe'),{box:'border-box'});fits.observe($('#app'),{box:'border-box'}); // the safe area can arrive after the page does
 new ResizeObserver(()=>{lay()}).observe($('#board'));
 
-function boot(d){setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}
+function boot(d){goals({quiet:1});setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>phase==='title'?null:state());
 hot?.ready?hot.ready(boot):boot(hot?.data);
 
 // Test hook: plays whole runs with a simple bot, without drawing. BH.sim(20)
-window.BH={get s(){return{run,b,phase,balls,fire,best}},tenantPop,openPack,shoot,heat(v){heat=v;tint()},give(...k){run.ten=[];k.forEach(addTenant);hud()},flock(...t){run.flock=t.map(k=>ball(k));hud()},
+window.BH={get s(){return{run,b,phase,balls,fire,best}},tenantPop,openPack,shoot,heat(v){heat=v;tint()},goals,levelPop,setPhase,give(...k){run.ten=[];k.forEach(k=>addTenant(k));hud()},flock(...t){run.flock=t.map(k=>ball(k));hud()},
  sim(n=10,o={}){fast=true;const res=[];
   for(let q=0;q<n;q++){makeRun(o.house);let T=0,end='',vs=[],hs=[];
    while(run.floor<9){phase='play';balls=[];fire=null;makeRound();let r;
@@ -659,6 +717,7 @@ window.BH={get s(){return{run,b,phase,balls,fire,best}},tenantPop,openPack,shoot
      if(b.saved||b.score>=b.target){r='win';break}if(b.hands<=0||run.hp<=0){end=run.hp<=0?'wall':'shots';break}}
     if(r!=='win')break;cashOut();
     for(let k=0;k<3;k++){for(const g of[...run.shop.it].sort((a,z)=>(z.t==='tenant')-(a.t==='tenant'))){if(g.t==='tenant'&&run.ten.length>=slots())continue;if(g.t==='ball'&&run.flock.length>15)continue;buy(g)}
+     if(!k)for(const g of run.shop.packs){const full=run.ten.length>=slots();if((g.k==='tenant'||g.k==='rare')&&full||(g.k==='ball'||g.k==='dup')&&run.flock.length>15||run.money<good(g).p+4||!buy(g))continue;packOpts(g.k);gain(pick(opts))}
      if(run.perkOffer&&run.money>=14&&buy({t:'perk',k:run.perkOffer}))run.perkOffer='';
      if(run.ten.length<5&&run.money>=run.shop.roll+5){run.money-=run.shop.roll++;stock(false)}else break}}
    const av=a=>+(a.reduce((x,v)=>x+v,0)/a.length).toFixed(1);
