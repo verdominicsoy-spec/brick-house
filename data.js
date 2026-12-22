@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.19.2',NEWS='Skip button fix'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.20',NEWS='Much easier on your battery'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -272,7 +272,8 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['You can skip the tutorial on iPhone','The trick icons next to the launcher open their list on iPhone']],
+ [VERSION,NEWS,['The game does nothing at all while you think, read a menu or put it down','Shots take far less power, and look and play the same','Sound switches itself off between shots','Pulses and demonstrations settle after a few seconds']],
+ ['2.19.2','Skip button fix',['You can skip the tutorial on iPhone','The trick icons next to the launcher open their list on iPhone']],
  ['2.19.1','Title screen fix',['The buttons on the title screen work on iPhone again']],
  ['2.19','A new title screen',['Your rank, the daily run, your collection and cosmetics are all on the title screen','The game no longer plays itself behind the title','Lists that scroll now show it, with an arrow, a fade and a bar']],
  ['2.18','Balls roll home',['Balls that fall roll back into the rack, one at a time']],

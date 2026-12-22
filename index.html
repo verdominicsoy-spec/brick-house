@@ -37,11 +37,14 @@ padding:calc(var(--st) + 8px) calc(var(--sr) + 14px) calc(var(--sb) + 8px) calc(
 #stage{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
 #board{position:relative}
 canvas{position:absolute;display:block}
+/* the board's layers, back to front: the pane, its glow, the hit count, what sits still, the slow motion shade, what moves */
+#pane{position:absolute;overflow:hidden;contain:strict}#pane>*{position:absolute;inset:0;pointer-events:none}#pane canvas{width:100%;height:100%}#pane [hidden],.title #pane{display:none}
+#count{inset:auto;left:50%;transform:translate(-50%,-50%);font:800 110px/1 var(--round);color:#fff;white-space:nowrap}
 #bank{justify-self:center;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:150px;max-width:100%;border-radius:19px;padding:0 18px;position:relative}
 #bank::after{content:"";position:absolute;inset:-4px 0 -6px}
 .orb{width:20px;height:20px;border-radius:50%;flex:0 1 20px;aspect-ratio:1;background:radial-gradient(circle at 40% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),radial-gradient(circle at 50% 36%,transparent 52%,rgba(0,0,0,.24)),var(--c);display:grid;place-items:center;font:800 11px/1 var(--round);color:#000;transition:transform .34s var(--spring),opacity .2s,filter .2s}
 #bank .orb{height:auto}.ico .orb{width:26px;height:26px}
-.orb.out{transform:scale(.4);opacity:.9}.orb.home{position:absolute;left:0;top:0;transition:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}.orb.in{animation:orbin .34s var(--spring)}@keyframes orbin{0%{transform:scale(.8)}35%{transform:scale(1.28)}100%{transform:none}}.orb.back{transform:scale(.62);opacity:.3;filter:grayscale(1)}
+.orb.out{transform:scale(.4);opacity:.9}.orb.home{position:absolute;left:0;top:0;transition:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}.orb.in{animation:orbin .34s var(--spring)}.orb.in2{animation:orbin2 .34s var(--spring)}@keyframes orbin2{0%{transform:scale(.8)}35%{transform:scale(1.28)}100%{transform:none}}@keyframes orbin{0%{transform:scale(.8)}35%{transform:scale(1.28)}100%{transform:none}}.orb.back{transform:scale(.62);opacity:.3;filter:grayscale(1)}
 .strip{display:grid;grid-template-columns:repeat(8,24px);gap:9px}.strip .orb{width:24px;height:24px}
 /* a haptic cover fills its button, so every button has to be a frame for it */
 :where(button[data-a]){position:relative}
@@ -87,7 +90,7 @@ canvas{position:absolute;display:block}
 #cm div{text-align:center;min-width:46px}#cm b{display:inline-block;font-weight:700}
 #cm small{display:block;font:12px/1.2 -apple-system,system-ui,sans-serif;color:var(--dim)}
 .chips{color:var(--blue)}.mult{color:var(--pink)}
-.pop{animation:pop .24s var(--spring)}@keyframes pop{0%{transform:scale(1.2)}}
+.pop{animation:pop .24s var(--spring)}.pop2{animation:pop2 .24s var(--spring)}@keyframes pop{0%{transform:scale(1.2)}}@keyframes pop2{0%{transform:scale(1.2)}}
 
 /* icon tiles: r is rarity, k is a brick colour */
 .jk,.ico,.fly.tile{background:linear-gradient(var(--a,#77777e),var(--z,#56565c));color:#fff}
@@ -108,12 +111,12 @@ button.jk:active{transform:scale(.93)}.live .jk{touch-action:none}
 .pip{position:absolute;left:0;right:0;bottom:4px;display:flex;gap:3px;justify-content:center}.pip s{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.9)}.lvn{font-size:12px;font-weight:500;color:var(--dim);margin-left:6px}
 .can{position:absolute;top:-4px;right:-4px;width:17px;height:17px;border-radius:50%;background:#b3d7b5;color:#10200f;display:grid;place-items:center;font-size:10px}.jk .can svg{width:10px;height:10px;padding:0;background:none;box-shadow:none}
 #panel .upg{margin:14px 0}#panel h3+.stage{margin-top:18px}.log section{padding:14px 18px 16px;position:relative}.log section+section::before{content:"";position:absolute;top:0;left:18px;right:0;height:.5px;background:var(--hair)}.log small{display:block;font-size:13px;color:var(--dim)}.log b{font-size:17px;font-weight:600}.log ul{margin:6px 0 0;padding:0;list-style:none}.log li{font-size:15px;line-height:1.35;color:rgba(235,235,245,.78);padding-left:14px;position:relative}.log li+li{margin-top:5px}.log li::before{content:"";position:absolute;left:1px;top:.55em;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.6}
-.jk.hit{animation:jhit .42s var(--spring)}@keyframes jhit{30%{transform:scale(1.16);filter:brightness(1.25)}}
+.jk.hit{animation:jhit .42s var(--spring)}.jk.hit2{animation:jhit2 .42s var(--spring)}@keyframes jhit{30%{transform:scale(1.16);filter:brightness(1.25)}}@keyframes jhit2{30%{transform:scale(1.16);filter:brightness(1.25)}}
 .bdg{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;font:700 13px/22px var(--round);text-align:center;color:#fff;background:#6a6a72;z-index:3}
 .bdg.chips{background:#3a5a3c}.bdg.mult{background:#8c4d24}
 .dimrow .ico{opacity:.55}.dimrow b{color:rgba(235,235,245,.7)}.ico.none{color:rgba(235,235,245,.24)}
 #panel .shelf{padding:0 14px 16px}.shelf .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;padding:16px 2px 10px}.shelf .hd em{font-style:normal;font-weight:400;font-size:15px;color:var(--dim)}
-#coach{--glass:rgba(42,42,46,.92);--r:24px;position:absolute;left:12px;right:12px;top:calc(var(--ct,0px) + 12px);min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 6px 8px 18px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s}#coach.on{opacity:1;visibility:visible}
+#coach{--glass:rgba(42,42,46,.95);--r:24px;position:absolute;left:12px;right:12px;top:calc(var(--ct,0px) + 12px);min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 6px 8px 18px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s}#coach.on{opacity:1;visibility:visible}
 #coach p{flex:1;margin:0;font-size:17px;line-height:1.25;font-weight:600;text-wrap:balance}#coach button{pointer-events:auto;height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--dim);flex:none}
 .stage{position:relative;flex:none;margin:12px 0;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.stage canvas{position:static;display:block;width:100%;aspect-ratio:400/180;border-radius:22px}.stage .btn{position:absolute;right:8px;bottom:8px;width:44px;height:44px;min-height:0;padding:0;font-size:20px}#panel .stage+.scroll{margin-top:0}
 @media(max-width:360px){#panel .dimrow{flex-wrap:wrap}#panel .dimrow>div{flex:1 0 calc(100% - 70px)}#panel .dimrow>em{margin-left:auto}}
@@ -136,7 +139,7 @@ button.jk:active{transform:scale(.93)}.live .jk{touch-action:none}
 #fx{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden}
 .fly{position:absolute;left:0;top:0;will-change:transform;font-weight:700;white-space:nowrap}
 .mote{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:none}
-.fly.chip{font:700 24px/1 var(--round);filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.fly.chip{font:700 24px/1 var(--round);text-shadow:0 2px 6px rgba(0,0,0,.7)}
 .fly.big{font-size:44px;font-weight:700}
 .fly.tile{width:46px;height:46px;--r:12px;display:grid;place-items:center;font-size:26px;box-shadow:0 8px 22px rgba(0,0,0,.5)}
 
@@ -161,7 +164,9 @@ button.glass:active{transform:scale(1.08);filter:brightness(1.25)}
 .sum{font-size:46px;font-weight:700;line-height:.9;opacity:0;scale:.5;transition:scale .4s var(--spring),opacity .12s}.merge .sum{opacity:1;scale:1}
 #intro b{display:block;font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1}#intro.boss b::before{content:"Boss";display:block;font-size:14px;font-weight:600;letter-spacing:0;color:#e08f88;margin-bottom:3px}#intro span{font-size:17px;color:var(--dim)}#intro p{font-size:15px;line-height:1.3;white-space:normal;max-width:230px}#intro p:not(:empty){margin-top:8px}
 #hint{position:absolute;left:50%;bottom:var(--hy,27%);transform:translateX(-50%);padding:10px 18px;border-radius:22px;font-size:15px;line-height:1.3;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .25s,scale .3s var(--spring)}
-#slab,#intro,#hint{--glass:rgba(42,42,46,.9)}
+#slab,#intro,#hint{--glass:rgba(42,42,46,.94)}
+/* blurring what's behind only shows where something scrolls past. Over the board it would be done again for every frame */
+#board .glass,#bank,#top .glass,#title .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* slow motion: everything but the board steps back */
 #hud,#bank{transition:opacity .25s}.slow #hud,.slow #bank{opacity:.5}
 #hint.hide{opacity:0;scale:.85}
@@ -307,7 +312,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 :is(.live,.ended) #ten.rows .jk.none{grid-template:auto/40px 1fr}:is(.live,.ended) .rows .jk.none::after{content:"";grid-area:1/1;width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.06)}:is(.live,.ended) #ten.rows .jk.none~.jk.none{display:none}:is(.live,.ended) #ten.rows .jk.none em{grid-area:1/2;align-self:center;font-size:15px}
 :is(.live,.ended) #ten.rows button.jk:active{transform:none;opacity:.6}
 :is(.live,.ended) #ten .jk:is(.r0,.r1,.r2){box-shadow:none;color:var(--ink)}:is(.live,.ended) #ten .jk:is(.r0,.r1,.r2)>svg{box-shadow:inset 0 0 0 1px var(--rim)}
-:is(.live,.ended) .rows .jk.hit{animation:none}:is(.live,.ended) .rows .jk.hit>svg{animation:jhit .42s var(--spring)}
+:is(.live,.ended) .rows .jk:is(.hit,.hit2){animation:none}:is(.live,.ended) .rows .jk.hit>svg{animation:jhit .42s var(--spring)}:is(.live,.ended) .rows .jk.hit2>svg{animation:jhit2 .42s var(--spring)}
 }
 @media(min-width:640px) and (min-aspect-ratio:1/1) and (max-height:540px){#hud{gap:8px}#score{padding:10px 14px;gap:6px 12px}#ring{width:60px;height:60px}#pct{font-size:14px}#pts{font-size:28px}#tgt{font-size:13px}#calc{padding-top:6px}#cm{font-size:24px}.jk{flex:0 1 48px;--r:13px;font-size:26px}#lv{display:none!important}.scr:not(.won) #blind b,#blind b{font-size:22px}#title h1{font-size:54px}#title p{font-size:17px}h2{font-size:28px}}
 .scr #calc,.scr #stats{display:none}
@@ -598,7 +603,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
   <div id="title"><h1>Break It Down</h1><p>Pull back. Let go. Let it bounce.</p><div class="bt" id="tb"></div></div>
  </section>
  <main id="stage">
-  <div id="board"><canvas id="cv"></canvas><div id="home"></div><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div><div id="coach" class="glass g2"><p></p><button data-a="learned">Skip</button></div><button id="tk" class="soft" data-a="tricks" aria-label="Tricks" hidden></button></div>
+  <div id="board"><div id="pane"><canvas id="bg"></canvas><i id="glow" hidden></i><b id="count" hidden></b><canvas id="wall"></canvas><i id="shade" hidden></i><canvas id="cv"></canvas></div><div id="home"></div><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div><div id="coach" class="glass g2"><p></p><button data-a="learned">Skip</button></div><button id="tk" class="soft" data-a="tricks" aria-label="Tricks" hidden></button></div>
   <button id="bank" class="glass" data-a="deck" aria-label="Your balls"></button><button id="ver" class="num" data-a="news"></button>
   <div id="screen"></div>
  </main>
@@ -606,13 +611,13 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div><p id="say" role="status"></p>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="data.js?v=a3d5607591"></script>
-<script src="game.js?v=a3d5607591"></script>
+<script src="data.js?v=da6c7e5fe9"></script>
+<script src="game.js?v=da6c7e5fe9"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='a3d5607591';let due=false;
+(()=>{const V='da6c7e5fe9';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
-const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
+let asked=-1e9;const look=async()=>{if(due||document.hidden||performance.now()-asked<6e5)return;asked=performance.now();try{const t=await(await fetch('index.html',{cache:'no-cache'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();addEventListener('click',()=>setTimeout(swap,400))}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 look();document.addEventListener('visibilitychange',look)})()
 </script>
