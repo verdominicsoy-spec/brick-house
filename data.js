@@ -1,7 +1,7 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.8',NEWS='A shop with no scrolling'; // shown on the title screen. Raise the number and name the biggest change with every update
-// the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
-const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
+const VERSION='2.9',NEWS='Flicks and tricks'; // shown on the title screen. Raise the number and name the biggest change with every update
+// the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
+const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
 const ENH={
  n:{n:'Mult brick',i:'br-n',q:.035,up:.03,d:'+5 Mult when it breaks'},
@@ -13,7 +13,7 @@ const ENH={
 const BALL={
  plain:{n:'Plain ball',c:'#ffffff',d:1,t:'One damage a hit'},
  heavy:{n:'Heavy ball',c:'#8e8e96',d:3,i:'hammer',t:'Three damage a hit'},
- split:{n:'Split ball',c:'#b0d4b1',d:1,i:'ph-arrows-split',t:'10% chance on a hit to split off another ball',ch:.1},
+ split:{n:'Split ball',c:'#b3d7b5',d:1,i:'ph-arrows-split',t:'10% chance on a hit to split off another ball',ch:.1},
  bomb:{n:'Bomb ball',$:6,c:'#ba635e',d:1,i:'bomb',t:'6% chance on a hit to blow up everything near it',ch:.06},
  seek:{n:'Homing ball',c:'#c48a58',d:2,i:'ph-crosshair-simple',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
  ghost:{n:'Ghost ball',$:7,c:'#dfe6df',d:1,i:'ghost',t:'Flies through the first 2 bricks it hits, hurting each one'},
@@ -24,7 +24,10 @@ const BALL={
  paint:{n:'Paint ball',c:'#ece9e4',d:1,i:'ph-paint-brush-broad',t:'Paints every brick it hits the color of the first one'},
  grow:{n:'Growing ball',c:'#86b08c',d:1,i:'ph-plant',t:'+1 damage for good after every 10 bricks it breaks'},
  back:{n:'Return ball',c:'#d9aaa2',d:1,i:'arrow-u-up-left',t:'Bounces back up the first time it falls'},
- glass:{n:'Glass ball',c:'#c4d6d4',d:5,i:'ba-glass',t:'Five damage a hit, but it shatters after 8 hits'}};
+ glass:{n:'Glass ball',c:'#c4d6d4',d:5,i:'ba-glass',t:'Five damage a hit, but it shatters after 8 hits'},
+ lob:{n:'Lob ball',c:'#a9c4d6',d:1,i:'ba-lob',t:'Flies in an arc. Hits on the way down do 3 more damage'},
+ coach:{n:'Coach ball',$:6,c:'#d8b98a',d:1,i:'ba-coach',t:'The next two balls fired do +3 damage'},
+ mirror:{n:'Mirror ball',$:7,c:'#cfd3dc',d:1,i:'ba-mirror',t:'Becomes a copy of the ball fired before it'}};
 const isC=(c,s)=>c.s===s;
 // r is rarity (0 common, 1 uncommon, 2 rare) and the only thing that colors a perk's tile. Every icon belongs to one thing, never share them.
 // brick(c,x) runs as each brick breaks, land(x,t) once the shot is over. Both return {p:points,m:mult,x:times}.
@@ -79,7 +82,27 @@ const TENANT={
  again:{n:'Bonus shot',i:'pk-again',r:1,$:7,d:'Break 15 bricks in one shot to get a shot back, once a round'},
  spread:{n:'Spreading color',i:'pk-spread',r:0,$:4,d:'A broken brick paints the bricks beside it its own color'},
  boost:{n:'Power boost',i:'pk-boost',r:2,$:8,d:'Ball powers go off twice as often'},
- spare:{n:'Second chance',i:'pk-spare',r:2,$:8,d:'Run out of shots past half the target and you still win. Works once'}};
+ spare:{n:'Second chance',i:'pk-spare',r:2,$:8,d:'Run out of shots past half the target and you still win. Works once'},
+ lead:{n:'Leader',i:'pk-lead',r:0,$:4,d:'The first ball you fire does +3 damage'},
+ plain:{n:'Plain power',i:'pk-plain',r:0,$:5,d:'Plain balls do +2 damage'},
+ edge:{n:'Outside columns',i:'pk-edge',r:0,$:4,d:'Bricks in the two outside columns give +3 Mult',brick:(c,x)=>(x.col<1||x.col>6)&&{m:3}},
+ top:{n:'Top shelf',i:'pk-top',r:0,$:5,d:'Bricks in the top three rows give +3 Mult',brick:(c,x)=>x.row<3&&{m:3}},
+ wrist:{n:'Quick wrist',i:'pk-wrist',r:0,$:4,d:'Bricks you break after a flick give +4 Mult',brick:(c,x)=>x.flicked&&{m:4}},
+ still:{n:'Steady hand',i:'pk-still',r:1,$:7,d:'×2 Mult while you still have a flick left',land:x=>x.flicks>0&&{x:2}},
+ flair:{n:'Show-off',i:'pk-flair',r:1,$:7,d:'Tricks give ×2 Mult instead of ×1.5'},
+ mark:{n:'Bullseye',i:'pk-mark',r:1,$:6,d:'One brick is marked before every shot. Break it for ×2.5 Mult',brick:c=>c.z&&{x:2.5}},
+ climb:{n:'Step up',i:'pk-climb',r:1,$:6,d:'×2 Mult if a shot breaks more bricks than the one before it',land:x=>!x.first&&x.n>x.lastN&&{x:2}},
+ resale:{n:'Reseller',i:'pk-resale',r:1,$:6,d:'Gains ×0.25 Mult every time you sell another perk',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
+ empty:{n:'Room to breathe',i:'pk-empty',r:2,$:8,d:'×0.5 more Mult for every empty perk slot',land:x=>x.free>0&&{x:1+.5*x.free}},
+ order:{n:'In order',i:'pk-order',r:2,$:8,st:()=>'Other bricks in between are fine',d:'×2 Mult each time you break green, yellow, orange, red in order',brick:(c,x)=>x.set&&{x:2}}};
+// Tricks. Anyone can do them, each one counts once a round, and each is worth ×1.5 Mult on the shot that lands it.
+const TRICK={
+ bank:{n:'Bank shot',i:'tr-bank',d:'Bounce your first ball off the side walls twice before it hits a brick'},
+ back:{n:'Back door',i:'tr-back',d:'Get a ball to the ceiling before anything breaks'},
+ run:{n:'Color run',i:'tr-run',d:'Break 4 bricks of one color in a row'},
+ row:{n:'Clean sweep',i:'tr-row',d:'Break every brick left in a row of 5 or more'},
+ air:{n:'Hang time',i:'tr-air',d:'Keep a ball in the air for 8 seconds'},
+ flick:{n:'Redirect',i:'tr-flick',d:'Break 8 bricks after a flick'}};
 // a perk in the shop is sometimes special: it costs $3 more and adds one of these to every shot
 const PLUS={p:{e:{p:50},d:'+50 Points'},m:{e:{m:10},d:'+10 Mult'},x:{e:{x:1.3},d:'×1.3 Mult'}};
 const BOSS={
@@ -94,7 +117,10 @@ const BOSS={
  small:{n:'Small balls',d:'Your balls are half the size'},
  heal:{n:'Healing bricks',d:'Damaged bricks heal after every shot'},
  mute:{n:'Muted perk',d:'Your first perk does nothing'},
- dud:{n:'Dead color',d:''}};
+ dud:{n:'Dead color',d:''},
+ tied:{n:'Tied hands',d:'Flicks and tricks don’t work'},
+ shift:{n:'Changing colors',d:'Every brick changes color after a shot'},
+ same:{n:'No repeats',d:'Aim close to your last shot and this one scores half'}};
 // The shape a round's wall starts in. at(r,c,n) says whether there's a brick in row r of n, tint(r,c,n) can fix its color.
 // k makes its bricks tougher, because a wall with a way round the back is worth far more. t raises the score to beat, for the same reason. keep means the rows that arrive later carry the pattern on.
 const mid=c=>Math.abs(c-3.5);
@@ -112,18 +138,24 @@ const SHAPE={
  rings:{n:'Rings',k:1.7,t:1.1,at:(r,c,n)=>Math.min(r,n-1-r,c,7-c)%2===0},
  pockets:{n:'Pockets',k:0.85,keep:1,at:(r,c)=>!(((r%3)+3)%3===1&&c%4>0&&c%4<3)},
  stairs:{n:'Stairs',k:2.1,t:1.4,at:(r,c,n)=>c<=(r+1)/n*7.2},
- canyon:{n:'Canyon',k:1.7,keep:1,at:(r,c,n)=>r===n-1||c<3||c>4}};
+ canyon:{n:'Canyon',k:1.7,keep:1,at:(r,c,n)=>r===n-1||c<3||c>4},
+ teeth:{n:'Teeth',k:1.35,at:(r,c,n)=>r<n/2||c%2===0},
+ slant:{n:'Slant',k:1.8,t:1.2,keep:1,at:(r,c)=>(((c+r)%4)+4)%4!==0},
+ glass:{n:'Hourglass',k:1.6,t:1.1,at:(r,c,n)=>mid(c)<=.6+Math.abs(r-(n-1)/2)/((n-1)/2)*3}};
 // What else a round can throw in. it is said as "Pyramid with ...", d explains it when the round starts
 const TWIST={
  steel:{n:'Steel blocks',i:'tw-steel',it:'steel blocks',d:'Steel can’t be broken. Bank shots off it'},
  bump:{n:'Bumpers',t:1.2,i:'tw-bump',it:'bumpers',d:'Every bounce off a bumper gives +15 Points'},
  port:{n:'Portals',t:1.4,i:'tw-port',it:'portals',d:'Balls go in one portal and come out the other'},
+ gate:{n:'One-way gates',t:1.3,i:'tw-gate',it:'one-way gates',d:'Balls pass gates going up and bounce off them coming down'},
+ power:{n:'Power switch',t:1.1,i:'tw-power',it:'a power switch',d:'Hit the switch and your balls do double damage for the rest of the shot'},
  drift:{n:'Sliding rows',i:'tw-drift',it:'sliding rows',d:'Every row slides one brick sideways after a shot'},
  shell:{n:'Shields',i:'tw-shell',it:'shields',d:'Shields block every hit from below. Get those bricks from the side or from behind'},
  gold:{n:'Gold rush',i:'tw-gold',it:'extra gold',d:'Gold bricks turn up everywhere'},
  blast:{n:'Bomb bricks',i:'tw-blast',it:'extra bombs',d:'Bomb bricks turn up everywhere'}};
 const PERK={
  hand:{n:'Extra shot',i:'up-hand',d:'+1 shot every round'},
+ flick:{n:'Extra flick',i:'up-flick',d:'+1 flick every round'},
  heart:{n:'Extra heart',i:'up-heart',d:'+1 heart, and heals you fully'},
  slot:{n:'Extra slot',i:'up-slot',d:'Hold one more perk'},
  eye:{n:'Longer aim',i:'up-eye',d:'The aim line reaches twice as far'},
@@ -150,9 +182,10 @@ const HOUSE={
  uno:{n:'One ball',i:'mo-uno',f:4,d:'Start with a single ball that does 5 damage, and one extra shot'},
  power:{n:'Bomb start',i:'mo-power',f:5,d:'Start with two extra Bomb balls, but one fewer shot'},
  rand:{n:'Random start',i:'mo-rand',f:6,d:'Start with three random balls and a random perk, but no money and one fewer slot'},
+ flick:{n:'Flick start',i:'mo-flick',f:7,d:'Start with three flicks a round instead of one, but one fewer shot'},
  tower:{n:'Hard',i:'mo-tower',f:8,d:'Six slots. Targets are 60% higher'}};
 // Winning a mode opens its next level. Each level keeps the ones before it
-const LEVEL=['The normal game','Every round has a twist, bosses too','Targets are 25% higher','Bosses have two rules, and round 1 pays nothing','One fewer heart'];
+const LEVEL=['The normal game','Every round has a twist, bosses too','Targets are 25% higher','Bosses have two rules, and round 1 pays nothing','One fewer heart','Bricks have 25% more health','Everything in the shop costs $1 more','Targets go up another 25%'];
 const BASE=[700,2300,7000,20000,54000,140000,360000,950000];
 // Goals. t(s) says whether one is reached, from the save, the run and the shot or round that just ended.
 const GOAL={
@@ -168,6 +201,10 @@ const GOAL={
  n24:{n:'Demolition',i:'ph-bulldozer',d:'Break 24 bricks in one shot',t:s=>s.n>23},
  clear:{n:'Clean slate',i:'ph-broom',d:'Clear the whole wall',t:s=>s.clear},
  top:{n:'Top level',i:'ph-ranking',d:'Beat level 5 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>4)},
+ max:{n:'Nothing left to prove',i:'ph-star-four',d:'Beat level 8 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>7)},
+ show:{n:'Show time',i:'ph-medal',d:'Land 3 tricks in one shot',t:s=>s.got>2},
+ every:{n:'Full routine',i:'ph-circles-four',d:'Land all 6 tricks in one round',t:s=>s.tricks>5},
+ turn:{n:'Second wind',i:'ph-wind',d:'Break 15 bricks after one flick',t:s=>s.after>14},
  raise:{n:'All in',i:'ph-hand-coins',d:'Beat 5 raised rounds in one run',t:s=>s.raises>4},
  port:{n:'Round trip',i:'ph-arrows-clockwise',d:'Go through portals 6 times in one shot',t:s=>s.ports>5},
  bump:{n:'Pinball',i:'ph-joystick',d:'Bounce off bumpers 15 times in one shot',t:s=>s.bumps>14},
