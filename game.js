@@ -157,12 +157,12 @@ function hurt(i,o,d,blast){
  if(q.hp>0)return false;
  b.grid[i]=null;const[x,y]=cellXY(i);
  if(!fast){sfx.brk(b.n);shards(x,y,q.s,8,o?.vx);husks.push({x,y,c:COL[q.s].c,l:1})}
- let boom=q.e==='b';
+ let boom=q.e==='b',pop6=false;
  if(phase==='title')b.n++;
  else{scoreBrick(q,x+BW/2,y+BH/2);run.broke++;
   if(o?.t==='gold'&&!o.paid){o.paid=1;run.money++;popup('+$1',x+BW/2,y-6,2)}
-  for(const t of run.ten){if(t.id==='wreck')t.v++;if(t.id==='cap'&&run.broke%6===0)boom=true}}
- if(boom)blow(x+BW/2,y+BH/2,62,3+Math.floor((run?.floor||1)));
+  for(const t of run.ten){if(t.id==='wreck')t.v++;if(t.id==='cap'&&!blast&&++t.v%6===0)boom=pop6=true}} // bricks lost to an explosion don't count, or it feeds itself
+ if(boom)blow(x+BW/2,y+BH/2,62,(pop6&&q.e!=='b'?1:3)+(run?.floor||1));
  if(!b.grid.some(Boolean)){if(phase!=='title'){b.m*=2;popup('Wall cleared ×2',W/2,150,2)}for(let r=0;r<4;r++)fillRow(r)}
  return true}
 const shards=(x,y,s,n,vx=0)=>{for(let k=0;k<n&&parts.length<150&&!calm.matches;k++)parts.push({x:x+rnd()*BW,y:y+rnd()*BH,vx:(rnd()-.5)*190+vx*.1,vy:(rnd()-.5)*170,l:1,c:COL[s].c,s:2.5+rnd()*4})};

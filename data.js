@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.7',NEWS='Move your save, truer aim line'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='1.8',NEWS='Explosions perk toned down'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
 const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
 // special bricks that turn up in the wall
@@ -51,7 +51,7 @@ const TENANT={
  wreck:{n:'Brick counter',i:'spiral',r:1,$:6,d:'Gains +1 Point for every 2 bricks you break',v0:0,st:t=>`Now +${Math.floor(t.v/2)} Points`,land:(x,t)=>t.v>1&&{p:Math.floor(t.v/2)}},
  save:{n:'Savings',i:'battery-full',r:0,$:5,d:'+2 Points for each $1 you hold',land:x=>x.money>0&&{p:2*x.money}},
  copy:{n:'Copy',i:'flip-horizontal',r:2,$:9,d:'Copies the scoring of the next perk'},
- cap:{n:'Explosions',i:'atom',r:1,$:6,d:'Every 6th brick explodes and takes its neighbours'},
+ cap:{n:'Explosions',i:'atom',r:1,$:6,d:'Every 6th brick your balls break explodes. Explosions don’t count',st:t=>`${6-(t.v||0)%6} to go`},
  echo:{n:'Triple score',i:'broadcast',r:1,$:6,d:'Every 5th brick in a shot scores three times'},
  ext:{n:'Growing Mult',i:'trending-up',r:2,$:8,d:'Gains ×0.25 Mult for every round you beat',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}}};
 const BOSS={
