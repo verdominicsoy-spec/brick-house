@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.16',NEWS='Perk levels, ranks and cosmetics'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.17',NEWS='Polish'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -272,7 +272,8 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['Upgrade any perk to level 2 and 3. Tap it to see what it would do','50 ranks to climb, with perks and looks to unlock on the way','Cosmetics has its own button, a live preview and 20 more looks, including launchers and break effects','Goals take longer to reach. Everything you already unlocked is still yours','The round beaten screen comes crashing down behind the bricks','The target reached circle grows out of the brick that got you there','A list of what changed in every version']],
+ [VERSION,NEWS,['New walls crash in from the top, and bosses land harder','Losing a run brings the whole wall down','Beating a boss gets a proper celebration','Bigger text between rounds on iPad','Watch your rank fill up with what the run earned','The trophy shows how close your next rank is','Upgrading a perk looks and sounds like an upgrade','Sheets resize smoothly instead of leaving and coming back','The title screen says where your run is waiting']],
+ ['2.16','Perk levels, ranks and cosmetics',['Upgrade any perk to level 2 and 3. Tap it to see what it would do','50 ranks to climb, with perks and looks to unlock on the way','Cosmetics has its own button, a live preview and 20 more looks, including launchers and break effects','Goals take longer to reach. Everything you already unlocked is still yours','The round beaten screen comes crashing down behind the bricks','The target reached circle grows out of the brick that got you there','A list of what changed in every version']],
  ['2.15','50 goals',['22 new goals, and most of them unlock something','Looks for balls, trails, bricks and boards','6 new perks to unlock']],
  ['2.14','Tutorial button',['Replay the tutorial any time from the title screen']],
  ['2.13','A practice round',['Learn the basics in three shots','A new target reached animation','Big scores stay on their cards','Uses less battery when nothing is moving']],
