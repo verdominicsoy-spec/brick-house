@@ -69,8 +69,8 @@ let slide=0;
 function descend(k){
  const g=Array(COLS*ROWS).fill(null);let hurt=false;
  b.grid.forEach((c,i)=>{if(!c)return;const j=i+k*COLS;if(j>=LAST*COLS){hurt=true;const[x,y]=cellXY(i);if(!fast)shards(x,y+18,c.s,10);return}g[j]=c});
- b.grid=g;fixed('row'+b.fired,()=>{for(let r=0;r<k;r++)fillRow(r)});slide=k*(BH+GY);
- if(hurt&&run){run.hp--;shake=calm.matches||fast?0:9;breach=1;sfx.drop();if(!fast)bump('#hearts b','lose');hint(run.hp>0?'The wall got through. '+run.hp+(run.hp===1?' heart left':' hearts left'):'',2200)}}
+ b.grid=g;fixed('row'+b.fired,()=>{for(let r=0;r<k;r++)fillRow(r)});slide=k*(BH+GY);if(!hurt&&!fast)sfx.slide();
+ if(hurt&&run){run.hp--;shake=calm.matches||fast?0:9;breach=1;if(!fast)sfx.drop();if(!fast)bump('#hearts b','lose');hint(run.hp>0?'The wall got through. '+run.hp+(run.hp===1?' heart left':' hearts left'):'',2200)}}
 const canAim=()=>phase==='play'&&b.aim==null&&!paused&&!fire&&!balls.length;
 const aimed=()=>pull&&Math.hypot(pull.dx,pull.dy)>26&&pull.dy>4;
 const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
@@ -84,7 +84,7 @@ const dud=c=>boss('dud')&&c.s===run.dud;
 const lvP=s=>5+4*run.lv[s], lvM=s=>1+.5*run.lv[s]; // Points per hit, Mult per brick broken
 const real=()=>run.ten.map((t,i)=>{let q=i;while(run.ten[q]?.id==='copy')q++;return[i,q===offI()?t:run.ten[q]||t]}).filter(([i])=>i!==offI());
 const ctx=()=>({n:b.n,hits:b.hits,cols:b.cols,match:b.match,walls:b.walls,ceil:b.ceil,last:b.hands===1,nt:run.ten.length,money:run.money,balls:run.flock.length,first:!b.fired,low:b.low});
-function add(r){if(!r)return'';if(r.p)b.p+=r.p;if(r.m)b.m+=r.m;if(r.x)b.m*=r.x;if(r.$){run.money+=r.$}return r.p?'+'+fmt(r.p):r.m?'+'+fmt(r.m)+' Mult':r.x?'×'+r.x:r.$?'+$'+r.$:''}
+function add(r){if(!r)return'';if(r.p)b.p+=r.p;if(r.m)b.m+=r.m;if(r.x)b.m*=r.x;if(r.$){run.money+=r.$;if(!fast)sfx.coin(0)}return r.p?'+'+fmt(r.p):r.m?'+'+fmt(r.m)+' Mult':r.x?'×'+r.x:r.$?'+$'+r.$:''}
 function scoreBrick(c,x,y){
  b.n++;b.match=!!b.prev&&b.prev.s===c.s;b.streak=b.match?b.streak+1:1;b.prev={s:c.s};b.cols[c.s]++;
  if(dud(c)){popup('Nothing',x,y,0);return}
@@ -188,7 +188,7 @@ function hurt(i,o,d,blast){
  if(o&&rnd()<.15*num('crit')){d*=3;if(!fast){const[x,y]=cellXY(i);rings.push({x:x+BW/2,y:y+BH/2,r:26,l:1})}}
  q.f=1;q.hp-=d;b.hits++;if(o){const l=Math.hypot(o.hx||o.vx,o.hy||o.vy)||1;q.nx=(o.hx||o.vx)/l*5;q.ny=(o.hy||o.vy)/l*5}
  if(!q.dead){if(phase!=='title'&&!dud(q))b.p+=lvP(q.s)+(o?.loft?15*cnt(real(),([,t])=>t.id==='loft'):0)}
- dirty=true;if(!fast)sfx.hit(b.hits);
+ dirty=true;if(!fast)sfx.hit(b.hits,q.s,o?.t);
  if(q.hp>0)return false;
  b.grid[i]=null;const[x,y]=cellXY(i);
  if(!fast){sfx.brk(b.n);shards(x,y,q.s,8,o?.vx);husks.push({x,y,c:COL[q.s].c,l:1})}
@@ -197,8 +197,8 @@ function hurt(i,o,d,blast){
  let boom=q.e==='b',pop6=false;
  if(phase==='title')b.n++;
  else{scoreBrick(q,x+BW/2,y+BH/2);run.broke++;
-  if(o?.t==='gold'&&!o.paid){o.paid=1;run.money++;popup('+$1',x+BW/2,y-6,2)}
-  if(rnd()<.08*num('tip')){run.money++;popup('+$1',x+BW/2,y-6,2);if(!fast)kick(run.ten.findIndex(t=>t.id==='tip'))}
+  if(o?.t==='gold'&&!o.paid){o.paid=1;run.money++;if(!fast)sfx.coin(0);popup('+$1',x+BW/2,y-6,2)}
+  if(rnd()<.08*num('tip')){run.money++;popup('+$1',x+BW/2,y-6,2);if(!fast)sfx.coin(0);if(!fast)kick(run.ten.findIndex(t=>t.id==='tip'))}
   if(o?.t==='grow'&&!o.kid){const f=run.flock.find(z=>z.id===o.id);if(f&&(f.v=(f.v||0)+1)%10===0){f.d=(f.d||0)+1;o.d++;popup('+1 damage',x+BW/2,y-6,2)}}
   for(const t of live()){if(t.id==='wreck')t.v++;if(t.id==='cap'&&!blast&&++t.v%6===0)boom=pop6=true}} // bricks lost to an explosion don't count, or it feeds itself
  if(boom)blow(x+BW/2,y+BH/2,62,(pop6&&q.e!=='b'?1:3)+(run?.floor||1));
@@ -218,7 +218,7 @@ function power(o){const c=BALL[o.t].ch;if(!c||o.kid||rnd()>=c*(1+num('boost')))r
  if(o.t==='bomb')blow(o.x,o.y,78,4+2*((run?.floor||1)-1)+(o.d||0));
  if(o.t==='zap'){const l=shuffle(b.grid.map((q,i)=>q&&q.t>0?i:-1).filter(i=>i>=0)).slice(0,3);for(const i of l){const[x,y]=cellXY(i);if(!fast)bolts.push({p:jag(o.x,o.y,x+BW/2,y+BH/2),l:1});hurt(i,null,2+(run?.floor||1)+(o.d||0),true)}}
  if(o.t==='seek'){const t=near(o,o.hit);if(!t)return;const l=Math.hypot(...t)||1;o.vx=t[0]/l*s;o.vy=t[1]/l*s}
- if(!fast&&phase!=='title'){if(o.t!=='bomb')rings.push({x:o.x,y:o.y,r:24,l:1});if(time-(sfx.z||0)>.06){sfx.z=time;sfx.zap()}}}
+ if(!fast&&phase!=='title'){if(o.t!=='bomb')rings.push({x:o.x,y:o.y,r:24,l:1});if(time-(sfx.z||0)>.06){sfx.z=time;sfx[o.t]?.()}}}
 // one move of one ball. dry runs (the aim line) pass on=false and hurt nothing.
 function advance(o,h,on){
  const rr=o.r;o.x+=o.vx*h;o.y+=o.vy*h;let ev=0;
@@ -255,7 +255,7 @@ function step(dt){
   if(fly>13)o.vy+=(fly-12)*260*dt;
   const v=V*hurry;keep(o,v);
   const N=Math.max(1,Math.ceil(v*dt/4)),h=dt/N;
-  for(let k=0;k<N;k++){if(advance(o,h,true)===3){power(o);if(o.t==='big')crush(o);if(o.t==='glass'&&(o.cracks=(o.cracks||0)+1)>7){o.dead=true;if(!fast){sfx.clank();if(!calm.matches)for(let j=0;j<9;j++)parts.push({x:o.x,y:o.y,vx:(rnd()-.5)*220,vy:(rnd()-.5)*200,l:1,c:BALL.glass.c,s:3+rnd()*3})}break}}
+  for(let k=0;k<N;k++){if(advance(o,h,true)===3){power(o);if(o.t==='big')crush(o);if(o.t==='glass'&&(o.cracks=(o.cracks||0)+1)>7){o.dead=true;if(!fast){sfx.glass();if(!calm.matches)for(let j=0;j<9;j++)parts.push({x:o.x,y:o.y,vx:(rnd()-.5)*220,vy:(rnd()-.5)*200,l:1,c:BALL.glass.c,s:3+rnd()*3})}break}}
    if(o.y>H-14&&o.vy>0&&o.t==='back'&&!o.back){o.back=1;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}
    if(o.y>H-14&&o.vy>0){if(phase!=='title'&&saves<3*num('net')){saves++;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}o.dead=true;break}}}
  balls=fly>16?[]:balls.filter(o=>!o.dead)} // a shot never lasts more than 16 seconds
@@ -392,15 +392,31 @@ function frame(t){
  draw(raw*warp())}
 
 /* ---------- sound ---------- */
-let ac=null,bus=null,hiss=null,desk=null;
+let ac=null,bus=null,hiss=null,desk=null,keys=null;
+// recordings of a keyboard that never existed: a stem tick, then the key landing a few ms later in a hollow case.
+// each part is [Hz, seconds to fade, loudness]. key is a letter, space is the big bar, up is a key coming back, latch is a switch
+const KEYS={
+ key:{at:.005,tick:.3,puff:.5,m:[[188,.02,.4],[372,.02,1],[605,.013,.85],[1080,.006,.4],[2300,.003,.16]]},
+ space:{at:.008,tick:.22,puff:.6,m:[[122,.04,.5],[248,.034,.9],[455,.026,1],[790,.012,.5],[1640,.004,.16]]},
+ up:{at:.002,tick:.35,puff:.3,m:[[430,.01,.6],[905,.007,.6],[1730,.004,.35],[3050,.0025,.15]]},
+ latch:{at:.011,tick:.9,puff:.2,m:[[640,.008,.7],[1390,.006,.6],[2480,.004,.35]]}};
+function cutKeys(){keys={};const R=ac.sampleRate,T=Math.PI*2;
+ for(const k in KEYS){const o=KEYS[k];keys[k]=[0,1,2,3,4].map(()=>{const n=Math.round(R*.2),buf=ac.createBuffer(1,n,R),d=buf.getChannelData(0),q=Math.round(o.at*R),w=.95+rnd()*.1;let y=0,z=0;
+  for(let i=0;i<n;i++){const e=rnd()*2-1;y+=(e-y)*.45;z+=(e-z)*.09;d[i]=(e-y)*o.tick*Math.exp(-i/R/.0012);if(i>=q)d[i]+=z*o.puff*2.4*Math.exp(-(i-q)/R/.011)}
+  for(const[f,t,a]of o.m){const F=T*f*w*(.98+rnd()*.04)/R,h=(rnd()-.5)*.8,l=Math.min(n,q+Math.round(t*R*8));for(let i=q;i<l;i++){const j=i-q;d[i]+=a*.45*Math.sin(F*j+h)*Math.exp(-j/R/t)*Math.min(1,j/12)}}
+  return buf})}
+ // and two things that aren't keys: bits of brick falling, and glass going everywhere
+ const mess=(len,f)=>[0,1,2,3].map(()=>{const n=Math.round(R*len),buf=ac.createBuffer(1,n,R),d=buf.getChannelData(0);f(d,n);return buf});
+ keys.grit=mess(.2,(d,n)=>{for(let k=0;k<11;k++){const at=k?Math.floor(Math.pow(rnd(),1.6)*n*.7):0,t=.004+rnd()*.009,c=.1+rnd()*.3,a=(k?.35+rnd()*.5:1)*(1-at/n);let y=0,z=0;for(let i=at;i<Math.min(n,at+t*R*6);i++){const e=rnd()*2-1;y+=(e-y)*c;z+=(y-z)*.04;d[i]+=(y-z)*a*Math.exp(-(i-at)/R/t)}}});
+ keys.glass=mess(.42,(d,n)=>{for(let i=0;i<R*.012;i++)d[i]=(rnd()*2-1)*.5*Math.exp(-i/R/.003);for(let k=0;k<17;k++){const at=k<4?0:Math.floor(Math.pow(rnd(),1.4)*n*.5),t=.018+rnd()*.05,F=T*(1500+rnd()*3300)/R,a=(k<4?.2:.13)*(1-at/n);for(let i=at;i<Math.min(n,at+t*R*6);i++)d[i]+=a*Math.sin(F*(i-at))*Math.exp(-(i-at)/R/t)*Math.min(1,(n-i)/400)}})}
 function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
   // everything runs through a warm desk: a little body added, the fizz taken off, and a small wooden room
   const c=ac.createDynamicsCompressor(),low=ac.createBiquadFilter(),top=ac.createBiquadFilter(),wet=ac.createGain(),rev=ac.createConvolver(),n=Math.round(ac.sampleRate*.2),ir=ac.createBuffer(2,n,ac.sampleRate);
   for(let k=0;k<2;k++){const d=ir.getChannelData(k);let y=0;for(let i=0;i<n;i++){y+=((rnd()*2-1)-y)*.22;d[i]=y*Math.pow(1-i/n,3)*2}}
   c.threshold.value=-18;c.ratio.value=8;c.attack.value=.002;c.release.value=.12;
-  low.type='peaking';low.frequency.value=230;low.Q.value=.8;low.gain.value=4;top.type='lowpass';top.frequency.value=4200;top.Q.value=.5;
+  low.type='peaking';low.frequency.value=230;low.Q.value=.8;low.gain.value=4;top.type='lowpass';top.frequency.value=7200;top.Q.value=.5;
   desk={low,top,wet};rev.buffer=ir;wet.gain.value=.16;bus=ac.createGain();bus.connect(low).connect(top);top.connect(c);top.connect(rev);rev.connect(wet).connect(c);{const out=ac.createGain();out.gain.value=.72;c.connect(out).connect(ac.destination)}
-  hiss=ac.createBuffer(1,Math.round(ac.sampleRate*.4),ac.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=rnd()*2-1}
+  hiss=ac.createBuffer(1,Math.round(ac.sampleRate*.4),ac.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=rnd()*2-1;cutKeys()}
  if(ac.state!=='running')ac.resume().catch(()=>{})}
 const quiet=()=>fast||!opt.sound||!ac;
 const env=(v,d,at,a=.0015)=>{const q=ac.createGain(),t=ac.currentTime+at;q.gain.setValueAtTime(.0001,t);q.gain.exponentialRampToValueAtTime(v,t+a);q.gain.exponentialRampToValueAtTime(.0001,t+d);q.connect(bus);return[q,t]};
@@ -409,42 +425,64 @@ const hum=(f,d,v,at=0,f2,slide=d,a)=>{if(quiet())return;const z=sag(),k=1-.42*z,
 const air=(f,d,v,f2,w=1.2,at=0,type='bandpass',a)=>{if(quiet())return;const z=sag(),k=1-.42*z,l=1+.9*z;f*=k;d=Math.min(.36,d*l);at*=l;if(f2)f2*=k;const o=ac.createBufferSource(),p=ac.createBiquadFilter(),[q,t]=env(v,d,at,a);o.buffer=hiss;p.type=type;p.Q.value=w;p.frequency.setValueAtTime(f,t);if(f2)p.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(p).connect(q);o.start(t,rnd()*.05);o.stop(t+d+.02)};
 // the thock: a deep body that drops into place, a hollow knock above it and a dull contact, never quite the same twice
 const thock=(f=210,v=.4,at=0,d=.115)=>{f*=.98+rnd()*.04;v*=.9+rnd()*.2;hum(f*1.75,d,v,at,f,.016);hum(f*2.71,d*.42,v*.3,at);air(f*3.4,.028,v*.75,null,2.2,at);air(1500,.007,v*.5,null,.6,at,'lowpass',.0008)};
+// one key from the keyboard, a different take each time. r is how small the key sounds
+const strike=(k='key',v=.5,at=0,r=1)=>{if(quiet())return;const z=sag(),o=ac.createBufferSource(),q=ac.createGain();o.buffer=pick(keys[k]);o.playbackRate.value=r*(.97+rnd()*.06)*(1-.42*z);q.gain.value=v*(.9+rnd()*.2);o.connect(q).connect(bus);o.start(ac.currentTime+at*(1+.9*z))};
+// down and back up
+const press=(v=.6,at=0,r=1,k='key')=>{strike(k,v,at,r);strike('up',v*.4,at+.075+rnd()*.02,r)};
+// a small coin: two rings that don't quite agree
+const ching=(v=.17,at=0,r=1)=>{hum(1180*r,.2,v,at);hum(1765*r,.13,v*.6,at);strike('latch',v*1.6,at,1.2)};
 // a struck wooden bar, for anything with a tune
 const bar=(f,v=.2,at=0,d=.26)=>{hum(f,d,v,at);hum(f*3.93,d*.2,v*.2,at);air(1300,.008,v*.7,null,.6,at,'lowpass',.0008)};
-// interface sounds: well made keys, each with its own weight
+// interface sounds: a good keyboard. Letters for small things, the space bar for big ones, switches for switches
 const ui={
- tap(){thock(235,.34)},
- go(){thock(165,.46,0,.11);thock(247,.26,.07)},
- open(){thock(196,.3);thock(262,.18,.055,.06)},
- back(){thock(262,.22,0,.06);thock(175,.32,.05)},
- on(){thock(208,.28);thock(311,.26,.06,.07)},
- off(){thock(277,.24);thock(185,.3,.06)},
- no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
- tick(p=0){feel('tick');hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
+ tap(){press(.62)},
+ go(){press(.85,0,1,'space')},
+ open(){press(.55,0,1.12);strike('up',.2,.13,.8)},
+ back(){strike('up',.5,0,.85);strike('key',.5,.055,.86)},
+ on(){strike('latch',.42,0,1.12);strike('key',.3,.03,1.3)},
+ off(){strike('latch',.42,0,.84);strike('key',.34,.03,.88)},
+ no(){strike('space',.6,0,.86);strike('space',.45,.095,.8)},
+ tick(p=0){feel('tick');strike('up',.36+p*.14,0,.85+p*.35)}};
 const KIND={level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
 // a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
 const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
 const on=(f,k)=>(...a)=>{if(phase!=='title'){f(...a);if(k)feel(k,a[0])}};
-const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175,220][Math.floor(n/2)%4],.3*ease2(n/3),0,.085)},'hit'),
- brk:on(n=>{thock(138,.34,0,.1);bar(196*note(degree(n)),.16*ease2(n),.004,.2)},'brk'),
- sink:on(()=>{hum(230,.55,.34,0,62,.4,.02);air(1400,.34,.3,180,.8,0,'bandpass',.03)},'sink'),
- rise:on(()=>{hum(120,.26,.2,0,300,.24,.03);air(420,.2,.24,2600,.8,0,'bandpass',.09)}),
- wall:on(()=>thock(165,.1,0,.055),'wall'),
- fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)},'fling'),
- load:on(()=>thock(240,.2,0,.06)),
+const sfx={t:0,
+ // hits are typing: each color is its own key, and a hard hitter leans on it
+ // on top of the key you hear what the ball is made of
+ hit:on((n,c=0,t)=>{if(time-sfx.t<.03)return;sfx.t=time;const v=ease2(n/3);strike(t==='big'?'space':'key',(t==='ghost'?.2:t==='glass'||t==='rubber'?.32:.5)*v,0,[1.18,1.04,.92,.8][c]);
+  if(t==='heavy'||t==='big'){hum(520,.11,.3*v,.004,430,.05);hum(1210,.05,.1*v,.004)}else if(t==='glass'){hum(2090,.12,.16*v);hum(3170,.08,.09*v)}
+  else if(t==='rubber')hum(300,.1,.42*v,.004,620,.07);else if(t==='ghost')air(700,.16,.7*v,1700,1.6,0,'bandpass',.05)},'hit'),
+ brk:on(n=>{const v=ease2(n);strike('space',.5*v,0,1.12);strike('grit',.8*v,.004,1.05);bar(196*note(degree(n)),.17*v,.006,.24)},'brk'),
+ sink:on(()=>{hum(460,.55,.32,0,120,.4,.02);air(1400,.34,.3,180,.8,0,'bandpass',.03)},'sink'),
+ rise:on(()=>{hum(210,.26,.24,0,640,.24,.03);air(420,.2,.24,2600,.8,0,'bandpass',.09)}),
+ wall:on(()=>strike('up',.24,0,.7),'wall'),
+ // the band lets go, then the air
+ fling:on(()=>{hum(620,.17,.3,0,210,.1);hum(930,.09,.14,0,330,.07);strike('space',.5,0,.9);air(380,.24,.26,1700,.8,.015,'bandpass',.06)},'fling'),
+ // the next ball rolls into the launcher
+ load:on(()=>{hum(610,.035,.09,0,470);strike('up',.26,.004,.8)}),
+ // a row of bricks grinds down and stops
+ slide:on(()=>{air(620,.27,.34,330,1.1,0,'bandpass',.05);strike('grit',.55,.02,.75);strike('space',.42,.2,.78)}),
  near:on(()=>{bar(294,.2,0,.3);bar(440,.2,.09,.4)},'near'),
- coin:on(n=>{thock(330,.16,0,.05);bar(392*semi(Math.min(n,6)*2),.14,.012,.2)}),
- clank:on(()=>{thock(290,.34,0,.07);bar(440,.12,.02,.16)},'clank'),
- card:on(n=>{thock(185,.18,0,.06);bar(220*semi(Math.min(n,12)*.75),.17,0,.2)},'card'),
- total:on(h=>{thock(110,.5,0,.15);[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>bar(196*semi(s),.19,i*.055,.5))},'total'),
- toss:on(()=>{for(let k=0;k<5;k++)thock(190+k*22,.2,k*.05,.055)}),
- zap:on(()=>{thock(175,.22,0,.06);thock(220,.2,.045,.06);thock(294,.18,.09,.07)}),
- boom:on(()=>{hum(150,.34,.6,0,46,.12);air(420,.26,.5,90,.7,0,'lowpass');thock(98,.4,0,.16)},'boom'),
- drop:on(()=>{hum(210,.42,.36,0,62);thock(104,.36,.04,.14)},'drop'),
- buy:on(()=>{thock(175,.4,0,.1);bar(349,.15,.06,.24)}),
- win:on(()=>{thock(131,.4,0,.12);[0,4,7,12,16].forEach((s,i)=>bar(220*semi(s),.19,i*.085,.42))}),
- lose:on(()=>{[7,3,0,-5].forEach((s,i)=>bar(233*semi(s),.19,i*.14,.45));thock(98,.34,.42,.16)})};
+ coin:on(n=>ching(.17,0,semi(Math.min(n,6)))),
+ // rubber: a ball sent back up
+ clank:on(()=>{hum(270,.2,.4,0,640,.11,.004);hum(540,.09,.12,0,1200,.08,.004);strike('key',.22,0,.8)},'clank'),
+ glass:on(()=>strike('glass',.6),'clank'),
+ split:on(()=>{hum(330,.08,.4,0,900,.05);strike('up',.2,.02,1.1)}),
+ seek:on(()=>air(560,.17,.55,2200,1.1,0,'bandpass',.05)),
+ rip:on(()=>{for(let k=0;k<6;k++)air(1500+k*260,.03,.17+k*.012,null,1,.1+k*.021);strike('up',.4,.24,.9)}),
+ card:on(n=>{strike('latch',.3,0,1.1);bar(220*semi(Math.min(n,12)*.75),.17,0,.2)},'card'),
+ total:on(h=>{strike('space',1,0,.8);thock(110,.34,0,.15);[0,4,7,12].slice(0,2+Math.round(h*2)).forEach((s,i)=>bar(196*semi(s),.19,i*.055,.5))},'total'),
+ // a riffle through the shop, slowing as it settles
+ toss:on(()=>{let t=0;for(let k=0;k<9;k++){strike(k<8?'up':'key',k<8?.24+k*.02:.55,t,k<8?1.15-k*.05:.95);t+=.022+k*.006}}),
+ // a crackle with a falling buzz under it
+ zap:on(()=>{for(let k=0,t=0;k<7;k++){air(1500+rnd()*2200,.018,.8-k*.07,null,2.5,t);t+=.01+rnd()*.022}hum(920,.15,.2,0,330,.13);hum(941,.15,.17,0,318,.13)}),
+ boom:on(()=>{hum(150,.34,.6,0,46,.12);air(420,.26,.5,90,.7,0,'lowpass');thock(98,.4,0,.16);strike('grit',1.1,.05,.8);strike('grit',.7,.16,.95)},'boom'),
+ drop:on(()=>{hum(210,.42,.36,0,62);strike('grit',1.1,0,.8);thock(104,.36,.04,.14);strike('space',.7,.34,.72);strike('space',.55,.5,.64)},'drop'),
+ buy:on(()=>{press(.75,0,.95,'space');ching(.17,.07);ching(.13,.14,1.26)}),
+ win:on(()=>{strike('space',.9,0,.85);[0,4,7,12,16].forEach((s,i)=>bar(220*semi(s),.19,i*.085,.42))}),
+ lose:on(()=>{[7,3,0,-5].forEach((s,i)=>bar(349*semi(s),.19,i*.14,.45));thock(98,.34,.42,.16)})};
 
 /* ---------- haptics ---------- */
 // ios-haptics 3.4.0, https://github.com/tijnjh/ios-haptics
@@ -616,7 +654,7 @@ let opts=[];
 function packOpts(k){fixed('pack'+k+(run.rolls||0),()=>{
  if(k==='gym'||k==='dup'){const kind=o=>o.t+(o.d||0);opts=shuffle(run.flock.slice()).filter((o,i,l)=>k==='gym'||l.findIndex(z=>kind(z)===kind(o))===i).slice(0,4).map(o=>({t:k,o}));return}
  const two=k==='tenant'||k==='rare',min=k==='rare'?1:0,ks=two?[rollTenant([],min)]:shuffle(k==='plan'?[0,1,2,3]:k==='mix'?Object.keys(ENH):Object.keys(BALL).slice(1)).slice(0,k==='plan'?2:3);if(two)ks.push(rollTenant(ks,min));opts=ks.map(q=>({t:two?'tenant':k,k:q}));})}
-function openPack(k,l){if(l)opts=l.map(o=>o.id?{t:o.t,o:run.flock.find(q=>q.id===o.id)}:o).filter(o=>!o.t.match(/gym|dup/)||o.o);else packOpts(k);
+function openPack(k,l){if(l)opts=l.map(o=>o.id?{t:o.t,o:run.flock.find(q=>q.id===o.id)}:o).filter(o=>!o.t.match(/gym|dup/)||o.o);else packOpts(k);if(!fast)sfx.rip();
  if(k==='gym'||k==='dup'){
   open(`<h3>${PACK[k].n}</h3><p class="lead">${k==='gym'?'Choose a ball to do +2 damage for good.':'Choose a ball to copy, upgrades and all.'}</p><div class="scroll">${opts.map(({o},i)=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}</b><p>${k==='gym'?`${dmg(o)} to ${dmg(o)+2} damage`:BALL[o.t].t+(o.d?`. Upgraded, +${o.d} damage`:'')}</p></div><button class="get" data-a="take" data-i="${i}">${k==='gym'?'Boost':'Copy'}</button></div>`).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true});return}
  open(`<h3>${PACK[k].n}</h3><p class="lead">Choose one.</p><div class="scroll">${opts.map((q,i)=>{const o=good(q);return row(o.i,o.c,o.n,o.d,`<button class="get" data-a="take" data-i="${i}">Take</button>`)}).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true})}
