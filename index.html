@@ -102,6 +102,7 @@ button.jk:active{transform:scale(.93)}.live .jk{touch-action:none}
 .bdg.chips{background:#3a5a3c}.bdg.mult{background:#8c4d24}
 .dimrow .ico{opacity:.55}.dimrow b{color:rgba(235,235,245,.7)}.ico.none{color:rgba(235,235,245,.24)}
 #panel .shelf{padding:0 14px 16px}.shelf .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;padding:16px 2px 10px}.shelf .hd em{font-style:normal;font-weight:400;font-size:15px;color:var(--dim)}
+#tk{position:absolute;touch-action:none;border-radius:14px}#tk[hidden]{display:none}#tk:active{background:rgba(255,255,255,.08)}
 #say{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}#panel:focus{outline:none}
 .seg{display:flex;gap:2px;padding:2px;border-radius:24px;background:var(--fill);margin:12px 0 14px}.seg button{flex:1;height:44px;border-radius:20px;font-size:15px;font-weight:600;color:var(--dim)}.seg button.on{background:rgba(255,255,255,.16);color:var(--ink)}
 .toast{position:absolute;left:50%;bottom:calc(var(--sb) + 82px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 20px 10px 10px;border-radius:32px;background:rgba(40,40,44,.96);box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 .5px rgba(255,255,255,.22)}.toast .ico{width:40px;height:40px;--r:12px;font-size:24px;flex:none}.toast b{display:block;font-size:16px;white-space:nowrap}.toast p{margin:0;font-size:13px;color:var(--dim);white-space:nowrap}
@@ -526,7 +527,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
   <div id="title"><h1>Break It Down</h1><p>Pull back. Let go. Let it bounce.</p><div class="bt" id="tb"></div></div>
  </section>
  <main id="stage">
-  <div id="board"><canvas id="cv"></canvas><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div></div>
+  <div id="board"><canvas id="cv"></canvas><div id="slab" class="glass g2"><b></b><div class="stack num"><div class="eq"><span class="chips"></span><i>×</i><span class="mult"></span></div><div class="sum"></div></div></div><div id="intro" class="glass g2"><b></b><span class="num"></span><p></p></div><div id="hint" class="glass hide"></div><button id="tk" class="soft" data-a="tricks" aria-label="Tricks" hidden></button></div>
   <button id="bank" class="glass" data-a="deck" aria-label="Your balls"></button><p id="ver" class="num"></p>
   <div id="screen"></div>
  </main>
@@ -534,11 +535,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div><p id="say" role="status"></p>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="data.js?v=0f804c5573"></script>
-<script src="game.js?v=0f804c5573"></script>
+<script src="data.js?v=51c27acc8f"></script>
+<script src="game.js?v=51c27acc8f"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='0f804c5573';let due=false;
+(()=>{const V='51c27acc8f';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
