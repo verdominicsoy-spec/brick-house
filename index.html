@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-:root{color-scheme:dark;--accent:#86aed6;--blue:#8fb8e0;--pink:#e3919f;--red:#e8857e;--ink:#fff;--dim:rgba(235,235,245,.62);--card:rgba(255,255,255,.085);--fill:rgba(142,142,147,.24);--hair:rgba(255,255,255,.13);
+:root{color-scheme:dark;--accent:#b0d4b1;--blue:#b0d4b1;--pink:#d79769;--red:#f0948e;--ink:#fff;--dim:rgba(235,235,245,.62);--card:rgba(255,255,255,.085);--fill:rgba(142,142,147,.24);--hair:rgba(255,255,255,.13);
 --glass:rgba(46,46,50,.55);--blur:blur(22px) saturate(1.2);--spring:cubic-bezier(.22,1.3,.36,1);--ease:cubic-bezier(.32,.72,0,1);
 --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -59,7 +59,7 @@ canvas{position:absolute;display:block}
 #stats div{text-align:center;line-height:1.05;flex:none}
 #stats b{font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px}
 #stats u{text-decoration:none;display:inline-block}
-#stats svg{font-size:16px;color:var(--blue)}#hearts svg{color:var(--pink)}
+#stats svg{font-size:16px;color:var(--blue)}#hearts svg{color:#c76f6a}
 #stats span{font-size:12px;color:var(--dim)}
 #hearts .lose{animation:lose .7s var(--spring)}@keyframes lose{15%{transform:scale(1.4)}30%{transform:translateX(-5px) scale(1.3)}45%{transform:translateX(5px) scale(1.3)}60%{transform:translateX(-3px) scale(1.15)}}
 
@@ -83,10 +83,10 @@ canvas{position:absolute;display:block}
 
 /* icon tiles: r is rarity, k is a brick colour */
 .jk,.ico,.fly.tile{background:linear-gradient(var(--a,#77777e),var(--z,#56565c));color:#fff}
-.r0{--a:#6b8db3;--z:#4f6f94}.r1{--a:#8d80b3;--z:#6e6196}.r2{--a:#c79a62;--z:#a87a43}
-.tg{--a:#74a383;--z:#557f63}.tp{--a:#bd7480;--z:#9a5461}.ti{--a:#7f86a3;--z:#606784}.tn{--a:#3c3c43;--z:#2a2a30}
-.k0{--a:#a3a3aa;--z:#8b8b92}.k1{--a:#c05f6b;--z:#a94a57}.k2{--a:#dcab69;--z:#cb964f}.k3{--a:#84b3b8;--z:#699ba1}
-.ico.k0,.ico.k2,.ico.k3{color:#15151a}
+.r0{--a:#b6dbb8;--z:#a0c4a2}.r1{--a:#bbb174;--z:#a59b5f}.r2{--a:#b6605b;--z:#9f4c48}
+.tg{--a:#b6c896;--z:#a0b281}.tp{--a:#be7354;--z:#a75e40}.ti{--a:#c0975c;--z:#a98247}.tn{--a:#3c3c43;--z:#2a2a30}
+.k0{--a:#b6dbb8;--z:#a0c4a2}.k1{--a:#bbb174;--z:#a59b5f}.k2{--a:#c08755;--z:#aa7240}.k3{--a:#b6605b;--z:#9f4c48}
+.ico.k0,.ico.k1,.ico.k2,.ico.r0,.ico.r1,.ico.tg,.ico.ti,.jk.r0>svg,.jk.r1>svg{color:#15150f}
 .ico{width:46px;height:46px;--r:12px;display:grid;place-items:center;font-size:26px;flex:none}
 #ten{display:flex;gap:10px;justify-content:center}
 .jk{flex:0 1 50px;aspect-ratio:1;--r:13px;display:grid;place-items:center;font-size:27px;position:relative;transition:transform .25s var(--spring)}
@@ -95,7 +95,7 @@ button.jk:active{transform:scale(.93)}
 .jk small,.jk em{display:none}
 .jk.hit{animation:jhit .42s var(--spring)}@keyframes jhit{30%{transform:scale(1.16);filter:brightness(1.25)}}
 .bdg{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;font:700 13px/22px var(--round);text-align:center;color:#fff;background:#6a6a72;z-index:3}
-.bdg.chips{background:#4f6f94}.bdg.mult{background:#a34e5b}
+.bdg.chips{background:#3a5a3c}.bdg.mult{background:#8c4d24}
 .dimrow{opacity:.5}
 
 /* things in transit */
@@ -113,7 +113,7 @@ button.glass:active{transform:scale(1.08);filter:brightness(1.25)}
 .btn:active{transform:scale(1.035);filter:brightness(1.2)}
 .btn.glass{background:var(--glass)}
 .btn.go{background:#fff;color:#000}.btn.go:active{filter:brightness(.88)}
-.btn.red{background:rgba(232,133,126,.15);color:var(--red)}
+.btn.red{background:rgba(176,90,86,.34);color:var(--red)}
 .btn[aria-disabled=true]{opacity:.38}
 #slab,#intro{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);padding:16px 26px 18px;text-align:center;--r:34px;pointer-events:none;opacity:0;scale:.8;filter:blur(10px);transition:opacity .2s,scale .45s var(--spring),filter .25s;white-space:nowrap}
 #slab,#intro{transform-origin:0 0}#hint{transform-origin:0 50%}
@@ -194,7 +194,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #panel .bts .btn{flex:1 0 auto;max-width:100%;padding:0 12px}
 .sw{width:64px;height:28px;border-radius:14px;background:var(--fill);position:relative;transition:background .25s;flex:none}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:39px;height:24px;border-radius:12px;background:#fff;transition:transform .32s var(--spring);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.sw.on{background:#58a56d}.sw.on::after{transform:translateX(21px)}
+.sw.on{background:#74a57d}.sw.on::after{transform:translateX(21px)}
 /* alerts sit in the middle and don't slide */
 #pop:has(.alert){align-items:center}#panel.alert{width:min(100%,330px);--r:34px;padding:22px 16px 16px}#panel.alert h3{font-size:20px;margin-right:4px}
 #panel.alert.form,.w #panel.form{animation:form .38s var(--spring) both}@keyframes form{0%{opacity:0;transform:scale(1.08)}}
@@ -364,11 +364,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=cdfcb376ff"></script>
-<script src="game.js?v=cdfcb376ff"></script>
+<script src="data.js?v=29e1a52d9f"></script>
+<script src="game.js?v=29e1a52d9f"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='cdfcb376ff';let due=false;
+(()=>{const V='29e1a52d9f';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

@@ -1,6 +1,7 @@
-// Break It Down: colours, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.5',NEWS='Hold for slow motion, new name'; // shown on the title screen. Raise the number and name the biggest change with every update
-const COL=[{n:'Grey',c:'#97979d',ink:'#17171a'},{n:'Red',c:'#b25260',ink:'#fff'},{n:'Orange',c:'#d6a25c',ink:'#2a1700'},{n:'Teal',c:'#77a9af',ink:'#00262c'}];
+// Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
+const VERSION='1.6',NEWS='Harder, with softer colors'; // shown on the title screen. Raise the number and name the biggest change with every update
+// the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
+const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
 // special bricks that turn up in the wall
 const ENH={
  n:{n:'Mult brick',i:'zap',d:'+5 Mult when it breaks'},
@@ -10,24 +11,24 @@ const ENH={
 const BALL={
  plain:{n:'Plain ball',c:'#ffffff',d:1,i:'circle',t:'One damage a hit'},
  heavy:{n:'Heavy ball',c:'#8e8e96',d:3,i:'hammer',t:'Three damage a hit'},
- split:{n:'Split ball',c:'#86b894',d:1,i:'copy-plus',t:'10% chance on a hit to split off another ball',ch:.1},
- bomb:{n:'Bomb ball',c:'#cf6f62',d:1,i:'bomb',t:'8% chance on a hit to blow up everything near it',ch:.08},
- seek:{n:'Homing ball',c:'#8db9d6',d:2,i:'target',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
- ghost:{n:'Ghost ball',c:'#b3a6cf',d:1,i:'ghost',t:'Flies through the first 6 bricks it hits, hurting each one'},
- rubber:{n:'Bouncy ball',c:'#dcc578',d:1,i:'repeat',t:'+1 damage every time it bounces off a wall, up to 6'},
- gold:{n:'Gold ball',c:'#d29a55',d:1,i:'coins',t:'Pays $1 for the first brick it breaks each shot'}};
+ split:{n:'Split ball',c:'#b0d4b1',d:1,i:'copy-plus',t:'10% chance on a hit to split off another ball',ch:.1},
+ bomb:{n:'Bomb ball',c:'#ba635e',d:1,i:'bomb',t:'8% chance on a hit to blow up everything near it',ch:.08},
+ seek:{n:'Homing ball',c:'#c48a58',d:2,i:'target',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
+ ghost:{n:'Ghost ball',c:'#dfe6df',d:1,i:'ghost',t:'Flies through the first 6 bricks it hits, hurting each one'},
+ rubber:{n:'Bouncy ball',c:'#b7c28b',d:1,i:'repeat',t:'+1 damage every time it bounces off a wall, up to 6'},
+ gold:{n:'Gold ball',c:'#bfaf71',d:1,i:'coins',t:'Pays $1 for the first brick it breaks each shot'}};
 const isC=(c,s)=>c.s===s;
 // brick(c,x) runs as each brick breaks, land(x,t) once the shot is over. Both return {p:points,m:mult,x:times}.
 const TENANT={
  lodger:{n:'Extra Mult',i:'circle',r:0,$:3,d:'+4 Mult',land:()=>({m:4})},
- c0:{n:'Grey bonus',i:'square',r:0,$:4,d:'Grey bricks give +2 Mult',brick:c=>isC(c,0)&&{m:2}},
- c1:{n:'Red bonus',i:'triangle',r:0,$:4,d:'Red bricks give +2 Mult',brick:c=>isC(c,1)&&{m:2}},
+ c0:{n:'Green bonus',i:'square',r:0,$:4,d:'Green bricks give +2 Mult',brick:c=>isC(c,0)&&{m:2}},
+ c1:{n:'Yellow bonus',i:'triangle',r:0,$:4,d:'Yellow bricks give +2 Mult',brick:c=>isC(c,1)&&{m:2}},
  c2:{n:'Orange bonus',i:'hexagon',r:0,$:4,d:'Orange bricks give +2 Mult',brick:c=>isC(c,2)&&{m:2}},
- c3:{n:'Teal bonus',i:'diamond',r:0,$:4,d:'Teal bricks give +2 Mult',brick:c=>isC(c,3)&&{m:2}},
+ c3:{n:'Red bonus',i:'diamond',r:0,$:4,d:'Red bricks give +2 Mult',brick:c=>isC(c,3)&&{m:2}},
  match:{n:'Matching bricks',i:'link',r:0,$:5,d:'+3 Mult when a brick matches the one before it',brick:(c,x)=>x.match&&{m:3}},
- trip:{n:'Four of a kind',i:'circles-four',r:1,$:7,d:'×2 Mult if a shot breaks 4 bricks of one colour',land:x=>Math.max(...x.cols)>3&&{x:2}},
- paint:{n:'Every colour',i:'swatches',r:1,$:7,d:'×2 Mult if a shot breaks all four colours',land:x=>x.cols.every(Boolean)&&{x:2}},
- mono:{n:'One colour',i:'circle-half',r:1,$:6,d:'×4 Mult if a shot breaks two or more bricks, all one colour',land:x=>x.n>1&&x.cols.some(v=>v===x.n)&&{x:4}},
+ trip:{n:'Four of a kind',i:'circles-four',r:1,$:7,d:'×2 Mult if a shot breaks 4 bricks of one color',land:x=>Math.max(...x.cols)>3&&{x:2}},
+ paint:{n:'Every color',i:'swatches',r:1,$:7,d:'×2 Mult if a shot breaks all four colors',land:x=>x.cols.every(Boolean)&&{x:2}},
+ mono:{n:'One color',i:'circle-half',r:1,$:6,d:'×4 Mult if a shot breaks two or more bricks, all one color',land:x=>x.n>1&&x.cols.some(v=>v===x.n)&&{x:4}},
  solo:{n:'Small shot',i:'speaker-low',r:1,$:6,d:'×3 Mult if a shot breaks 3 bricks or fewer',land:x=>x.n<4&&{x:3}},
  mara:{n:'Big shot',i:'chart-bar',r:1,$:7,d:'×2.5 Mult if a shot breaks 12 or more bricks',land:x=>x.n>11&&{x:2.5}},
  fifth:{n:'Every 6th brick',i:'pulse',r:2,$:8,d:'Every 6th brick in a shot gives ×1.5 Mult',brick:(c,x)=>x.n%6===0&&{x:1.5}},
@@ -54,14 +55,14 @@ const TENANT={
  echo:{n:'Triple score',i:'broadcast',r:1,$:6,d:'Every 5th brick in a shot scores three times'},
  ext:{n:'Growing Mult',i:'trending-up',r:2,$:8,d:'Gains ×0.25 Mult for every round you beat',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}}};
 const BOSS={
- fog:{n:'Hidden bricks',d:'You can’t see a brick’s colour or health'},
+ fog:{n:'Hidden bricks',d:'You can’t see a brick’s color or health'},
  dark:{n:'No aim line',d:'You can’t see where you’re aiming'},
  gale:{n:'Wind',d:'Every shot bends to one side'},
  miser:{n:'Fewer shots',d:'One fewer shot'},
  iron:{n:'Tough bricks',d:'Bricks have 50% more health'},
  press:{n:'Fast wall',d:'The wall drops two rows a shot'},
  half:{n:'Half your balls',d:'Only half your balls fire'},
- dud:{n:'Dead colour',d:''}};
+ dud:{n:'Dead color',d:''}};
 const PERK={
  hand:{n:'Extra shot',i:'plus',d:'+1 shot every round'},
  heart:{n:'Extra heart',i:'heart',d:'+1 heart, and heals you fully'},
@@ -71,7 +72,7 @@ const PERK={
  roll:{n:'Cheaper rerolls',i:'dices',d:'Rerolls cost $2 less'}};
 const PACK={
  tenant:{n:'Perk pack',i:'planet',$:6,d:'Choose 1 of 2 perks'},
- plan:{n:'Colour pack',i:'sliders',$:4,d:'Choose 1 of 2 colour upgrades'},
+ plan:{n:'Color pack',i:'sliders',$:4,d:'Choose 1 of 2 color upgrades'},
  ball:{n:'Ball pack',i:'circles-three',$:5,d:'Choose 1 of 3 balls to add'},
  gym:{n:'Damage pack',i:'cube',$:4,d:'Choose one of your balls to do +2 damage for good'}};
 // Starting modes. f is the stage you must have beaten to unlock it.
@@ -82,4 +83,4 @@ const HOUSE={
  lodge:{n:'Perk start',i:'copy',f:3,d:'Start with two perks, but one fewer heart'},
  power:{n:'Bomb start',i:'bomb',f:5,d:'Start with two extra Bomb balls, but one fewer shot'},
  tower:{n:'Hard',i:'arrow-line-up',f:8,d:'Seven slots. Targets are 60% higher'}};
-const BASE=[650,2200,6500,18000,45000,110000,260000,650000];
+const BASE=[700,2400,7600,23000,62000,160000,400000,1000000];
