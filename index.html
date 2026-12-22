@@ -209,7 +209,8 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .sdown.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .25s,visibility 0s .25s}@keyframes nudge{50%{translate:0 5px}}
 .drop .sdown,.drop .sbar{opacity:0}@media(prefers-reduced-motion:reduce){.sdown{animation:none}}
 /* title */
-#home{display:none}.title #cv{display:none}.title #home{display:grid;position:absolute;inset:0;container-type:size;align-items:start}
+#home{display:none}.title #board>[data-haptic-drag]{display:none!important} /* the board's haptic layer would take every tap meant for the list */
+.title #cv{display:none}.title #home{display:grid;position:absolute;inset:0;container-type:size;align-items:start}
 #home .list{display:grid;grid-template-rows:1.3fr repeat(3,1fr);height:100%;max-height:440px}
 #home .row,#home .rank{min-height:0;padding-top:0;padding-bottom:0}#home .rank{margin:0;background:none;border-radius:0;box-shadow:none;width:100%;position:relative}#home .rank::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:.5px;background:var(--hair)}
 #home .row b{font-size:17px}#home [data-a].new .ico::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:var(--blue);inset:-3px -3px auto auto}#home .ico{position:relative}
@@ -604,11 +605,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div><p id="say" role="status"></p>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="data.js?v=e389057d21"></script>
-<script src="game.js?v=e389057d21"></script>
+<script src="data.js?v=21d5846f89"></script>
+<script src="game.js?v=21d5846f89"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='e389057d21';let due=false;
+(()=>{const V='21d5846f89';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
