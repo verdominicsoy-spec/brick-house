@@ -156,6 +156,11 @@ button.glass:active{transform:scale(1.08);filter:brightness(1.25)}
 .nope{animation:nope .32s}@keyframes nope{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding:2px 2px 12px}
 .hd{font-size:20px;font-weight:700;letter-spacing:-.015em;padding:20px 4px 8px}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.card{background:var(--card);--r:22px;display:flex;flex-direction:column;align-items:center;padding:10px 8px;gap:8px;text-align:center}
+.tell{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}.card b{font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.2;margin-top:6px}.card p{font-size:12px;line-height:1.25;color:var(--dim);margin-top:2px;text-wrap:balance}
+.card .get{height:30px;width:100%;max-width:90px}.card em{font-style:normal;color:var(--dim);line-height:30px}.card.gone .tell{opacity:.4}
+.scroll.shop .narrow .hd,.scroll.shop.tight .hd{padding-top:12px;padding-bottom:6px}.tight .card p{display:none}.tighter .hd{display:none}.scroll.shop.tighter .cards{margin-top:8px}.tighter .card{padding:8px;gap:6px}.tighter .card b{margin-top:4px}.tighter .card .ico{width:40px;height:40px}
+@media not all and (min-width:640px) and (min-aspect-ratio:1/1){.scroll.shop .row{padding:7px 14px;min-height:56px}.scroll.shop.tight .row p{font-size:13px;line-height:1.25}.scroll.shop.tight .row{padding:5px 14px}#screen .scroll.shop.fits{padding-bottom:0;overflow:hidden}}
 .ft{font-size:13px;line-height:1.35;color:var(--dim);padding:8px 16px 0}
 .list{background:var(--card);--r:26px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:60px;position:relative;width:100%;text-align:left}
@@ -496,11 +501,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=e4502186bc"></script>
-<script src="game.js?v=e4502186bc"></script>
+<script src="data.js?v=133586e4e9"></script>
+<script src="game.js?v=133586e4e9"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='e4502186bc';let due=false;
+(()=>{const V='133586e4e9';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});

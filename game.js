@@ -461,7 +461,7 @@ const ui={
  off(){thock(277,.24);thock(185,.3,.06)},
  no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
  tick(p=0){feel('tick');hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
-const KIND={level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
+const KIND={tell:'open',level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
 // a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
 const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
@@ -588,7 +588,13 @@ const tone=k=>'r'+TENANT[k].r; // these three colors mean rarity and nothing els
 const row=(i,c,n,d,end,cl='')=>`<div class="row ${cl}"><span class="ico g2 ${c}">${i[0]==='<'?i:ico(i)}</span><div><b>${n}</b><p>${d}</p></div>${end}</div>`;
 const freshRows=()=>run.fresh?.length?`<div class="hd">${run.fresh.length>1?'Goals':'Goal'} reached</div><div class="list g2">${run.fresh.map(k=>row(GOAL[k].i,'tw s-goal',GOAL[k].n,GOAL[k].d,ico('check'),'did')).join('')}</div>`:'';
 const sale=(g,l)=>{const s=run.shop,o=good(g);return row(o.i,o.c,o.n+gem(o.up),o.d,g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`,g.sold?'gone':'')};
-const extras=()=>run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${sale({t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor},'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each stage.</p>`:'';
+// packs and the upgrade as cards side by side, so the whole shop fits a folded phone. Tap one to read all of it
+const upg=()=>run.perkOffer?{t:'perk',k:run.perkOffer,sold:run.perkSold===run.perkOffer+run.floor}:null;
+const card=(g,l)=>{const o=good(g);return`<div class="card g2 ${g.sold?'gone':''}"><button class="tell" data-a="tell" data-l="${l}" aria-label="About ${o.n}"><span class="ico g2 ${o.c}">${ico(o.i)}</span><b>${o.n}</b><p>${o.d}</p></button>${g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`}</div>`};
+// when the goods are long or there are four of them, the cards drop their descriptions, then the headings go, rather than make you scroll
+function fitShop(){const s=$('#screen .shop'),go=$('#acts .go'),c=s?.querySelector('.cards');if(!c||!go)return;s.classList.remove('tight','tighter','fits');if(!c.offsetHeight)return;
+ const top=e=>e.getBoundingClientRect().top,over=()=>c.getBoundingClientRect().bottom-top(s)+s.scrollTop-(top(go)-top($('#screen')));for(const k of['tight','tighter'])if(over()>-6)s.classList.add(k);s.classList.toggle('fits',over()<=0)}
+const extras=()=>run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${sale(upg(),'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each stage.</p>`:'';
 const blindText=i=>{const x=here(i).x;return`${about(i)}${i===2?'. '+bossText():''}${x&&i===run.bi?'. '+TWIST[x].d:''}<br>Score ${fmt(target(run.floor,i))}. Pays ${reward(i)?'$'+reward(i):'nothing'}`};
 const SCREEN={
  select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi,p=here(i);return row(mini(p.w),'maps',blindName(i),blindText(i),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':now?'now':'')}).join('');
@@ -598,8 +604,8 @@ const SCREEN={
   screen(`<div class="scroll"><h2>${w.saved?'Saved by a second chance':'Round beaten'}</h2><div class="list g2">${run.pay.map((p,i)=>`<div class="row pl seq" style="--i:${i}"><div>${p[0]}</div><b class="num">$${p[1]}</b></div>`).join('')}<div class="row pl seq" style="--i:${run.pay.length}"><div><b>Total</b></div><b class="tot num" id="wt">$0</b></div></div>${w.u?`<div class="list g2 extra">${row(Object.values(HOUSE).find(h=>h.n===w.u)?.i||'ph-lock-open','tw s-mode',w.u+' unlocked','A new way to start. You’ll find it when you begin a new run','')}</div>`:''}${freshRows()}<p class="ft">You scored ${fmt(w.s)} against ${fmt(w.t)}. Interest pays $1 for every $5 you keep. Extra score pays $1 each time you beat the target again.</p></div><div id="acts"><button class="btn go" data-a="cash">Collect $${t}</button></div>`);
   const tk=token,e=$('#wt');let sum=0;e._v=0;run.pay.forEach((p,i)=>{sum+=p[1];const v=sum;setTimeout(()=>{if(tk===token&&phase==='won'){sfx.coin(i);roll(e,v,'$',200)}},620+i*230)})},
  shop(again){const s=run.shop;
-  screen(`<div class="scroll"><div class="hd">For sale</div><div class="list g2">${s.it.map((g,i)=>sale(g,'it'+i)).join('')}</div><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>sale(g,'pk'+i)).join('')}</div><div class="narrow">${extras()}</div></div>
-  <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your balls, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true)},
+  screen(`<div class="scroll shop"><div class="hd">For sale</div><div class="list g2">${s.it.map((g,i)=>sale(g,'it'+i)).join('')}</div><div class="more"><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>sale(g,'pk'+i)).join('')}</div></div><div class="narrow"><div class="hd">Packs${upg()?' and upgrade':''}</div><div class="cards">${s.packs.map((g,i)=>card(g,'pk'+i)).join('')}${upg()?card(upg(),'perk'):''}</div></div></div>
+  <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your balls, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true);fitShop()},
  over(){const p=clamp(Math.floor(b.score/b.target*100),0,99),up=Object.values(HOUSE).find(h=>h.f>best.floor);
   screen(`<div class="scroll"><h2>${p>84?'So close':run.why}</h2><div class="list g2">${[['Reached','Stage '+run.lost],['Bricks broken',fmt(run.broke)],['Best shot',fmt(run.best)+(run.best>0&&run.best>=best.volley?', a new record':'')],...run.best<best.volley?[['Your record shot',fmt(best.volley)]]:[]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div>${freshRows()}${run.day?`<p class="ft">Your best daily run on this day is ${Math.min(24,best.day?.d===run.day?best.day.n:beaten())} of 24 rounds.</p>`:up?`<p class="ft">Beat stage ${up.f} to unlock ${up.n}.</p>`:''}</div><div id="acts"><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="new" data-k="${run.day?'daily':run.house}" data-l="${run.level||1}">Play again</button></div>`);
   $('#bar').style.transition='none';$('#bar').style.strokeDashoffset=1;$('#bar').style.opacity=0},
@@ -667,7 +673,7 @@ function openPack(k,l){if(l)opts=l.map(o=>o.id?{t:o.t,o:run.flock.find(q=>q.id==
  open(`<h3>${PACK[k].n}</h3><p class="lead">Choose one.</p><div class="scroll">${opts.map((q,i)=>{const o=good(q);return row(o.i,o.c,o.n,o.d,`<button class="get" data-a="take" data-i="${i}">Take</button>`)}).join('')}</div>${bts('<button class="btn" data-a="close">Skip</button>')}`,{lock:true})}
 function land(from,t){const to=t==='tenant'?$('#ten').children[run.ten.length-1]:t==='ball'||t==='gym'||t==='dup'?$('#fk'):t==='plan'?($('#lv').offsetWidth?$('#lv'):$('#blind')):t==='perk'||t==='mix'?$('#blind'):null;if(!to||!from)return;if(t==='tenant')to.classList.add('wait');flyTo(from.r,to,{html:from.h,cls:'tile '+from.c,ms:460,done:()=>{if(t==='tenant'){to.classList.remove('wait');bump0(to,'hit')}sfx.load()}})}
 const bump0=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
-const lift=e=>{const q=e?.closest('.row')?.querySelector('.ico');return q&&{r:q.getBoundingClientRect(),h:q.innerHTML,c:q.className.replace('ico','').trim()}};
+const lift=e=>{const q=e?.closest('.row,.card')?.querySelector('.ico');return q&&{r:q.getBoundingClientRect(),h:q.innerHTML,c:q.className.replace('ico','').trim()}};
 function gain(o){
  if(o.t==='gym')o.o.d=(o.o.d||0)+2;else if(o.t==='dup')run.flock.push({...o.o,id:nid++});else if(o.t==='mix'){run.mix=run.mix||{};run.mix[o.k]=(run.mix[o.k]||0)+1}
  else if(o.t==='tenant')addTenant(o.k);else if(o.t==='plan')run.lv[o.k]++;else if(o.t==='ball')run.flock.push(ball(o.k))}
@@ -704,6 +710,7 @@ const ACT={
  cash(){cashOut();goals();if(run.beat){run.beat=false;setPhase('ending');sfx.win();save()}else{setPhase('shop');save()}},
  next(){goSelect()},endless(){setPhase('shop');save()},
  roll(){if(run.money<run.shop.roll)return;run.money-=run.shop.roll;run.shop.roll++;stock(false);sfx.toss();hud();SCREEN.shop();save()},
+ tell(e){const g=lookup(e.dataset.l),o=good(g);open(`<div class="who"><span class="ico g2 ${o.c}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${g.t==='pack'?'Pack':'Upgrade'}, $${o.p}</p></div></div><p class="lead">${o.d}${g.t==='perk'?'. Lasts the whole run. A new one arrives each stage':''}.</p>${bts('<button class="btn" data-a="close">Done</button>')}`)},
  buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);goals();save()}},
  tenant(e){if(phase==='over'||phase==='ending'){peekPop(run.ten[e.dataset.i].id);back=null}else if(phase!=='score')tenantPop(+e.dataset.i)},
  mv(e){const i=+e.dataset.i,z=i+ +e.dataset.d,j=run.ten;[j[i],j[z]]=[j[z],j[i]];tenants();const p=$('#panel');tenantPop(z);p.classList.remove('form');save()},
@@ -744,10 +751,10 @@ function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
  else if(p==='ending'&&run.shop)setPhase('ending');else goSelect()}
 // a wide safe area down one side means there's a column there that buttons can live in
 function rail(){const c=document.documentElement,q=getComputedStyle($('#probe')),r=parseFloat(q.paddingRight),l=parseFloat(q.paddingLeft),on=Math.max(r,l)>=60&&innerHeight>=500;c.classList.toggle('rail',on);c.classList.toggle('left',on&&l>r);
- const h=$('#app').offsetHeight;c.classList.toggle('short',matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&$('#probe').offsetHeight-h>20);c.style.setProperty('--ah',h+'px')}
+ const h=$('#app').offsetHeight;c.classList.toggle('short',matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&$('#probe').offsetHeight-h>20);c.style.setProperty('--ah',h+'px');fitShop()}
 addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
 haptics();rail();addEventListener('resize',rail);const fits=new ResizeObserver(rail);fits.observe($('#probe'),{box:'border-box'});fits.observe($('#app'),{box:'border-box'}); // the safe area can arrive after the page does
-new ResizeObserver(()=>{lay()}).observe($('#board'));
+new ResizeObserver(()=>{lay()}).observe($('#board'));new ResizeObserver(fitShop).observe($('#screen'));
 
 function boot(d){goals({quiet:1});setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>phase==='title'?null:state());
