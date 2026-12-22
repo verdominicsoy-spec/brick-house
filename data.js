@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.21',NEWS='Less to read'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.22',NEWS='Boss confetti'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -196,6 +196,14 @@ const BASE=[700,2300,7000,20000,54000,140000,360000,950000];
 // Goals. t(s) says whether one is reached, from the save, the run and the shot or round that just ended.
 const GOAL={
  boss:{n:'First boss',i:'ph-skull',d:'Beat a boss',t:s=>s.floor>0},
+ boss5:{n:'Boss hunter',i:'ph-sword',d:'Beat 5 bosses in all',p:s=>[s.bosses,5]},
+ boss20:{n:'Boss breaker',i:'ph-axe',d:'Beat 20 bosses in all',p:s=>[s.bosses,20]},
+ boss50:{n:'Judge and jury',i:'ph-gavel',d:'Beat 50 bosses in all',p:s=>[s.bosses,50]},
+ boss100:{n:'Big boss',i:'ph-shield-star',d:'Beat 100 bosses in all',p:s=>[s.bosses,100]},
+ ko:{n:'Knockout',i:'ph-boxing-glove',d:'Beat a boss with your first shot',t:s=>s.win&&s.run.bi===2&&s.shot===1},
+ photo:{n:'Photo finish',i:'ph-camera',d:'Beat a boss with your last shot',t:s=>s.win&&s.run.bi===2&&s.hands===0&&!s.saved},
+ overpay:{n:'Overpaid',i:'ph-piggy-bank',d:'Beat a boss with 10 times the score you needed',t:s=>s.win&&s.run.bi===2&&s.over>=10},
+ smash:{n:'Through the wall',i:'ph-wall',d:'Beat a boss with a shot that breaks 20 bricks',t:s=>s.win&&s.run.bi===2&&s.fin>19},
  half:{n:'Halfway there',i:'ph-flag-pennant',d:'Beat stage 4',t:s=>s.floor>3},
  all:{n:'Broke it down',i:'ph-confetti',d:'Beat all eight stages',t:s=>s.floor>7},
  hard:{n:'The hard way',i:'ph-mountains',d:'Beat all eight stages in Hard',t:s=>s.won.includes('tower')},
@@ -259,6 +267,8 @@ const LOOK={
   stitch:{n:'Stitched',g:'clear'},candy:{n:'Candy',g:'k10'},blocks:{n:'Blocks',g:'perk25'},pixel:{n:'Pixel',g:'br1k'},gem:{n:'Cut gem',g:'m1'},neon:{n:'Neon',g:'max'},polka:{n:'Polka dot'},check:{n:'Checkered'},wave:{n:'Wavy'}}},
  burst:{n:'Break effects',one:'break effect',l:{
   bubbles:{n:'Bubbles',g:'last'},petals:{n:'Petals',g:'lvl'},coins:{n:'Coins',g:'rich'},hearts:{n:'Hearts',g:'raise'},stars:{n:'Stars',g:'rare'},snow:{n:'Snow',g:'bare'},confetti:{n:'Confetti',g:'over10'},sparks:{n:'Fireworks',g:'br10k'},leaves:{n:'Leaves'},notes:{n:'Notes'}}},
+ party:{n:'Boss confetti',one:'boss confetti',l:{
+  petals:{n:'Petals',g:'boss5'},stream:{n:'Streamers',g:'boss20'},stars:{n:'Stars',g:'photo'},cash:{n:'Cash',g:'overpay'},hearts:{n:'Hearts',g:'ko'},ducks:{n:'Ducks',g:'smash'},balloon:{n:'Balloons',g:'boss50'},works:{n:'Fireworks',g:'boss100'}}},
  board:{n:'Boards',one:'board',l:{
   grid:{n:'Blueprint',g:'boss'},dusk:{n:'Dusk',g:'half'},ocean:{n:'Deep sea',g:'port'},stars:{n:'Night sky',g:'streak7'},aurora:{n:'Aurora',g:'top'},gold:{n:'Gold room',g:'hard'},forest:{n:'Forest'},hex:{n:'Honeycomb'},synth:{n:'Synthwave'}}}};
 // one reward for every rank from 2 to 50: a perk on its own, or a look as slot:key
@@ -272,7 +282,8 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['Shorter wording on every screen','How interest and extra score pay is now in How to play']],
+ [VERSION,NEWS,['Eight kinds of confetti for beating a boss, under Cosmetics','Eight new boss goals to unlock them','Copying your save or your stats says so again']],
+ ['2.21','Less to read',['Shorter wording on every screen','How interest and extra score pay is now in How to play']],
  ['2.20','Much easier on your battery',['The game does nothing at all while you think, read a menu or put it down','Shots take far less power, and look and play the same','Sound switches itself off between shots','Pulses and demonstrations settle after a few seconds']],
  ['2.19.2','Skip button fix',['You can skip the tutorial on iPhone','The trick icons next to the launcher open their list on iPhone']],
  ['2.19.1','Title screen fix',['The buttons on the title screen work on iPhone again']],
