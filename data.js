@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.4',NEWS='Old sounds are back'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.5',NEWS='Wall shapes and twists'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
 const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -39,6 +39,7 @@ const TENANT={
  mono:{n:'One color',i:'circle-half',r:1,$:6,d:'×4 Mult if a shot breaks two or more bricks, all one color',land:x=>x.n>1&&x.cols.some(v=>v===x.n)&&{x:4}},
  solo:{n:'Small shot',i:'speaker-low',r:1,$:6,d:'×3 Mult if a shot breaks 3 bricks or fewer',land:x=>x.n<4&&{x:3}},
  mara:{n:'Big shot',i:'chart-bar',r:1,$:7,d:'×2.5 Mult if a shot breaks 12 or more bricks',land:x=>x.n>11&&{x:2.5}},
+ stakes:{n:'High stakes',i:'coins',r:1,$:6,d:'×2 Mult in rounds you raised, and in boss rounds',land:x=>x.high&&{x:2}},
  fifth:{n:'Every 6th brick',i:'pulse',r:2,$:8,d:'Every 6th brick in a shot gives ×1.5 Mult',brick:(c,x)=>x.n%6===0&&{x:1.5}},
  wide:{n:'Bigger balls',i:'expand',r:0,$:5,d:'Balls are 50% bigger. +6 Mult',land:()=>({m:6})},
  rent:{n:'Bonus pay',i:'coins',r:0,$:5,d:'Pays $4 after every round'},
@@ -93,6 +94,33 @@ const BOSS={
  heal:{n:'Healing bricks',d:'Damaged bricks heal after every shot'},
  mute:{n:'Muted perk',d:'Your first perk does nothing'},
  dud:{n:'Dead color',d:''}};
+// The shape a round's wall starts in. at(r,c,n) says whether there's a brick in row r of n, tint(r,c,n) can fix its color.
+// k makes its bricks tougher, because a wall with a way round the back is worth far more. t raises the score to beat, for the same reason. keep means the rows that arrive later carry the pattern on.
+const mid=c=>Math.abs(c-3.5);
+const SHAPE={
+ solid:{n:'Solid wall',keep:1,at:()=>true},
+ checks:{n:'Checkers',k:1.25,keep:1,at:(r,c)=>(r+c)%2===0},
+ pyramid:{n:'Pyramid',k:2.1,t:1.4,at:(r,c,n)=>mid(c)<=.5+(r+1)/n*3.2},
+ funnel:{n:'Funnel',k:1.35,at:(r,c,n)=>mid(c)>r/n*2.8-.2},
+ arch:{n:'Arch',k:1.35,at:(r,c)=>r<2||mid(c)>2},
+ columns:{n:'Columns',k:1.8,t:1.2,keep:1,at:(r,c,n)=>r===n-1||c%3!==2},
+ diamond:{n:'Diamond',k:1.45,at:(r,c,n)=>mid(c)/4.2+Math.abs(r-(n-1)/2)/(n/1.7)<=1},
+ stripes:{n:'Stripes',k:0.85,keep:1,at:()=>true,tint:r=>((r%4)+4)%4},
+ blocks:{n:'Color blocks',k:0.85,at:()=>true,tint:(r,c,n)=>(r<n/2?0:2)+(c<4?0:1)},
+ zigzag:{n:'Zigzag',k:2.1,t:1.4,keep:1,at:(r,c,n)=>r===n-1||(c+Math.abs(((r%6)+6)%6-3))%4<2},
+ rings:{n:'Rings',k:1.7,t:1.1,at:(r,c,n)=>Math.min(r,n-1-r,c,7-c)%2===0},
+ pockets:{n:'Pockets',k:0.85,keep:1,at:(r,c)=>!(((r%3)+3)%3===1&&c%4>0&&c%4<3)},
+ stairs:{n:'Stairs',k:2.1,t:1.4,at:(r,c,n)=>c<=(r+1)/n*7.2},
+ canyon:{n:'Canyon',k:1.7,keep:1,at:(r,c,n)=>r===n-1||c<3||c>4}};
+// What else a round can throw in. it is said as "Pyramid with ...", d explains it when the round starts
+const TWIST={
+ steel:{n:'Steel blocks',i:'cube',it:'steel blocks',d:'Steel can’t be broken. Bank shots off it'},
+ bump:{n:'Bumpers',t:1.2,i:'record',it:'bumpers',d:'Every bounce off a bumper gives +15 Points'},
+ port:{n:'Portals',t:1.4,i:'planet',it:'portals',d:'Balls go in one portal and come out the other'},
+ drift:{n:'Sliding rows',i:'path',it:'sliding rows',d:'Every row slides one brick sideways after a shot'},
+ shell:{n:'Shields',i:'shield',it:'shields',d:'The first hit on a shielded brick only breaks its shield'},
+ gold:{n:'Gold rush',i:'coins',it:'extra gold',d:'Gold bricks turn up everywhere'},
+ blast:{n:'Bomb bricks',i:'bomb',it:'extra bombs',d:'Bomb bricks turn up everywhere'}};
 const PERK={
  hand:{n:'Extra shot',i:'plus',d:'+1 shot every round'},
  heart:{n:'Extra heart',i:'heart',d:'+1 heart, and heals you fully'},
@@ -123,8 +151,8 @@ const HOUSE={
  rand:{n:'Random start',i:'shuffle',f:6,d:'Start with three random balls and a random perk, but no money and one fewer slot'},
  tower:{n:'Hard',i:'arrow-line-up',f:8,d:'Six slots. Targets are 60% higher'}};
 // Winning a mode opens its next level. Each level keeps the ones before it
-const LEVEL=['The normal game','Targets are 15% higher','Boss targets are 25% higher','Round 1 pays no reward','One fewer heart'];
-const BASE=[700,2400,8000,25000,69000,180000,460000,1200000];
+const LEVEL=['The normal game','Every round has a twist, bosses too','Targets are 25% higher','Bosses have two rules, and round 1 pays nothing','One fewer heart'];
+const BASE=[700,2300,7000,20000,54000,140000,360000,950000];
 // Goals. t(s) says whether one is reached, from the save, the run and the shot or round that just ended.
 const GOAL={
  boss:{n:'First boss',i:'diamond',d:'Beat a boss',t:s=>s.floor>0},
@@ -139,6 +167,9 @@ const GOAL={
  n24:{n:'Demolition',i:'hammer',d:'Break 24 bricks in one shot',t:s=>s.n>23},
  clear:{n:'Clean slate',i:'sparkle',d:'Clear the whole wall',t:s=>s.clear},
  top:{n:'Top level',i:'chart-bar',d:'Beat level 5 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>4)},
+ raise:{n:'All in',i:'coins',d:'Beat 5 raised rounds in one run',t:s=>s.raises>4},
+ port:{n:'Round trip',i:'planet',d:'Go through portals 6 times in one shot',t:s=>s.ports>5},
+ bump:{n:'Pinball',i:'record',d:'Bounce off bumpers 15 times in one shot',t:s=>s.bumps>14},
  one:{n:'One and done',i:'flag',d:'Beat a round with your first shot',t:s=>s.win&&s.shot===1},
  last:{n:'Buzzer beater',i:'hourglass',d:'Beat a round with your last shot',t:s=>s.win&&s.hands===0&&!s.saved},
  edge:{n:'On the edge',i:'heart',d:'Beat a boss with one heart left',t:s=>s.win&&s.run.bi===2&&s.run.hp===1},
