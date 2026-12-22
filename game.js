@@ -104,7 +104,7 @@ const canAim=()=>phase==='play'&&b.aim==null&&!paused&&!fire&&!balls.length;
 const aimed=()=>pull&&Math.hypot(pull.dx,pull.dy)>26&&pull.dy>4;
 const near2=a=>b.lastA!=null&&Math.abs(a-b.lastA)<.2, rowCount=()=>Array.from({length:ROWS},(_,r)=>cnt(b.grid.slice(r*COLS,r*COLS+COLS),isB));
 const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
-function shoot(a){
+function shoot(a){rouse();
  let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.filter((o,i)=>i%3<2);
  for(let k=2*num('twin');k--;)q.push({t:'plain',d:0});
  // who goes before whom matters: a mirror copies the ball ahead of it, a coach helps the two behind it
@@ -347,7 +347,7 @@ function lay(){
  const w=$('#board').clientWidth,h=$('#board').clientHeight;if(!w||!h)return;
  H=clamp(W*h/w,446,510);LY=H-60;S=Math.min(w/W,h/H);DPR=Math.min(3,devicePixelRatio||1);
  const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;
- cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');$('#board').style.setProperty('--ct',Math.max(0,(h-ch)/2)+'px');if(phase==='play'&&balls.length)ease=0;if(paused&&b)draw(0)}
+ cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');$('#board').style.setProperty('--ct',Math.max(0,(h-ch)/2)+'px');if(phase==='play'&&balls.length)ease=0;if((paused||nap)&&b&&(phase==='play'||phase==='score'))draw(0);rouse()}
 // Continuous-curvature rounded rectangle.
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
 // Phosphor Icons (MIT): plus, star, dollar, bomb. The times sign is outlined from Nunito
@@ -398,6 +398,7 @@ function tint(){const c=LUT[Math.round(clamp(heat,0,1)*40)];if(c!==acc){acc=c;do
 
 let pops=[],tally=0;
 function popup(t,x,y,k,id){if(fast||phase==='title')return;g.font='800 23px ui-rounded,-apple-system,system-ui,sans-serif';const w=g.measureText(t).width/2+8;x=clamp(x,w,W-w);const old=id&&pops.find(p=>p.id===id);if(old){Object.assign(old,{t,x,y,l:1});return}pops.push({t,x,y,k,id,l:1});if(pops.length>14)pops.shift()}
+const tallyTo=()=>phase==='play'&&$('#hint').classList.contains('hide')?1:0;
 function draw(dt){
  const z=S*DPR;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,cv.width,cv.height);
  g.setTransform(z,0,0,z,0,0);
@@ -406,7 +407,7 @@ function draw(dt){
  if(heat>.02){const l=g.createRadialGradient(W/2,H,10,W/2,H,H);l.addColorStop(0,acc);l.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=heat*.1;g.fillStyle=l;g.fillRect(0,0,W,H);g.globalAlpha=1}
  if(shake>.1){g.translate((rnd()-.5)*shake,(rnd()-.5)*shake);shake*=Math.pow(.004,dt)}
  if(gust){g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1.5;g.lineCap='round';for(let i=0;i<9;i++){const x=((i*71+time*gust*1.6)%(W+60)+W+60)%(W+60)-30;g.beginPath();g.moveTo(x,215+i*19%170);g.lineTo(x+gust*.17,215+i*19%170);g.stroke()}}
- tally+=((phase==='play'&&$('#hint').classList.contains('hide')?1:0)-tally)*Math.min(1,dt*9);
+ tally+=(tallyTo()-tally)*Math.min(1,dt*9);
  if(phase!=='title'&&b.hits>1&&tally>.02){ // the hit count sits large behind the wall
   const f=Math.min(1,b.hits/90);g.globalAlpha=(.07+f*.09)*tally*(land1?0:1);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${110+f*50}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.fillText(b.hits,W/2,300);g.globalAlpha=1}
  const fog=boss('fog');if(b.fall!=null)b.fall+=dt;
@@ -437,7 +438,7 @@ function draw(dt){
    if(p.hit){const[i,hx,hy]=p.hit,[x,y]=cellXY(i);g.globalAlpha=.95;g.strokeStyle='#fff';g.lineWidth=2;g2(g,x-2,y-2,BW+4,BH+4,9.5);g.stroke();g.globalAlpha=.35;g.beginPath();g.arc(hx,hy,rr,0,7);g.fill()}g.globalAlpha=1}
   else{const a=aimOf();g.fillStyle='#fff';for(let k=2;k<5;k++){g.globalAlpha=1-k*.18;g.beginPath();g.arc(LX+Math.sin(a)*k*13,LY-Math.cos(a)*k*13,2.4,0,7);g.fill()}g.globalAlpha=1}}
  else if(snap){snap.t+=dt;const f=calm.matches?0:Math.exp(-snap.t*8)*Math.cos(snap.t*26);bx=LX+snap.x*f;by=LY+snap.y*f;if(snap.t>.7)snap=null}
- goo(LX,LY,19,bx,by,rr+6.5,z);if(nx)orb(bx,by,rr,nx.t);
+ if(Math.hypot(bx-LX,by-LY)<.3)rest(rr+6.5,z);else goo(LX,LY,19,bx,by,rr+6.5,z);if(nx)orb(bx,by,rr,nx.t);
  if(slow>0){const v=g.createRadialGradient(W/2,H*.42,W*.2,W/2,H*.42,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');g.globalAlpha=slow;g.fillStyle=v;g.fillRect(0,0,W,H);
   for(const o of balls){const l=g.createRadialGradient(o.x,o.y,o.r*.6,o.x,o.y,o.r*4.2);l.addColorStop(0,'rgba(255,255,255,.2)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.arc(o.x,o.y,o.r*4.2,0,7);g.fill()}g.globalAlpha=1}
  flickMarks();trickMarks();if(pull?.id==='demo')finger(pull.dx,pull.dy,pull.o);if(frozen())showFlick()
@@ -470,6 +471,8 @@ function flickMarks(){const a=flAim();if(a!=null){g.fillStyle='#fff';for(const o
 function tail(o,c){const p=o.tr,n=p.length/2;if(n<3)return;const L=[],Q=[];for(let k=0;k<n;k++){const a=Math.max(0,k-1)*2,z=Math.min(n-1,k+1)*2,dx=p[z]-p[a],dy=p[z+1]-p[a+1],l=Math.hypot(dx,dy)||1,w=o.r*.86*k/(n-1);L.push([p[k*2]-dy/l*w,p[k*2+1]+dx/l*w]);Q.push([p[k*2]+dy/l*w,p[k*2+1]-dx/l*w])}
  const e=(n-1)*2,s=g.createLinearGradient(p[0],p[1],p[e],p[e+1]);s.addColorStop(0,c+'00');s.addColorStop(1,c+'80');g.fillStyle=s;g.beginPath();L.forEach(q=>g.lineTo(...q));Q.reverse().forEach(q=>g.lineTo(...q));g.fill()}
 function pullAt(){if(!pull)return[LX,LY];const l=Math.hypot(pull.dx,pull.dy)||1,k=130*(1-Math.exp(-l/130))/l*.42;return[LX+pull.dx*k,Math.min(H-16,LY+pull.dy*k)]}
+let resting=null;
+function rest(br,z){const R=64,X=Math.floor((LX-R)*z)/z,Y=Math.floor((LY-R)*z)/z,k=[br,z,LY].join('|');if(resting?.k!==k){const q=document.createElement('canvas');q.width=q.height=Math.ceil(R*2*z+1);const was=g;g=q.getContext('2d');g.scale(z,z);goo(LX-X,LY-Y,19,LX-X,LY-Y,br,z);g=was;resting={k,q}}const w=resting.q.width/z;g.drawImage(resting.q,X,Y,w,w)}
 function goo(ax,ay,ar,bx,by,br,z){
  const d=Math.hypot(bx-ax,by-ay),t=Math.atan2(by-ay,bx-ax),nx=-Math.sin(t),ny=Math.cos(t),w=Math.min(ar,br)*Math.max(.35,1-d/90),mx=(ax+bx)/2,my=(ay+by)/2;
  // three overlapping pieces: shadow, then rims, then fills, so no seam shows between them
@@ -515,11 +518,27 @@ function showFlick(){const k=calm.matches?.6:performance.now()%3000/3000,m=clamp
 // a finger that shows the pull until you've taken your first shot ever
 function demo(t){const on=phase==='play'&&!paused&&run&&(lesson?!lesson.n:!run.vol&&rookie()&&store.get('learned',0)!==1)&&canAim()&&(!pull||pull.id==='demo')&&!$('#intro').classList.contains('on');if(!on){if(pull?.id==='demo')pull=null;return}
  const k=calm.matches?.6:t%2800/2800,m=clamp((k-.12)/.45,0,1),e=m*m*(3-2*m);pull={id:'demo',dx:34*e,dy:88*e,o:Math.min(1,k/.1)*clamp((.8-k)/.08,0,1)};if(k>.8)pull.dx=pull.dy=0}
+/* How often to draw. Full speed while anything is really moving, 30 a second for a slow pulse, and nothing at all while the board
+   sits still waiting for you. When still it only looks up a few times a second, and any touch wakes it at once */
+let gap=0,nap=0,seen='',drawn=0;
+const next=still=>{if(still)nap=setTimeout(()=>{nap=0;requestAnimationFrame(frame)},120);else requestAnimationFrame(frame)};
+function rouse(){gap=0;seen='';if(nap){clearTimeout(nap);nap=0;requestAnimationFrame(frame)}}
+const popped=()=>$('#pop').classList.contains('on'),lowest=()=>(LAST-(boss('press')?2:1))*COLS;
+function mood(){if(phase==='title')return popped()?1:3;
+ if(balls.length||fire||snap||wantPlay||dirty||slow>0||moment>0||ease<1&&phase==='play'||slide>0||breach>0||shake>.1||phase==='play'&&heat>0||b.fall!=null||parts.length||pops.length||husks.length||bolts.length||rings.length||Math.abs(tally-tallyTo())>.005
+  ||walk?.b===b&&!b.fired&&time-walk.t<7.2||b.grid.some(q=>q&&(q.t<1||q.f>0||Math.abs(q.nx||0)>.2||Math.abs(q.ny||0)>.2)))return 2;
+ return gust||boss('gale')||canAim()&&b.grid.some((q,i)=>q&&i>=lowest())?1:0}
+// everything a still board shows, so a change to any of it gets drawn
+const look=()=>[phase,cv.width,cv.height,acc,pull?pull.id+pull.dx+','+pull.dy+','+pull.o:'',b.hits,b.fired,b.flicks,b.tricks.join(),$('#intro').className,run.flock[0]?.t,run.ten.map(j=>j.id).join(),b.grid.map(q=>q?[q.k,q.s,q.hp,q.e,q.z,q.a]:'').join('/')].join('|');
+for(const k of['pointerdown','touchstart','pointerup','keydown','focus','pageshow','resize'])addEventListener(k,rouse,{capture:true,passive:true});document.addEventListener('visibilitychange',rouse);
 function frame(t){
- requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;slowly(raw);
- const live=phase==='play'&&!paused||phase==='title';if(!(live||phase==='score')||!bgc||document.hidden)return;
+ if(gap&&t-last<gap&&t>=last)return next();
+ const raw=Math.min(.034,(t-last)/1000||0);last=t;slowly(raw);
+ const live=phase==='play'&&!paused||phase==='title';if(!(live||phase==='score')||!bgc||document.hidden)return next(true);
  heat=phase==='score'?heat:Math.max(phase==='play'&&b.hits?hot01():0,heat-raw*.45);tint();
- demo(t);if(live){ease=Math.min(1,ease+raw/.5);
+ demo(t);const m=mood();gap=[0,28,0,12][m];
+ if(m)seen='';else{const s=look();if(s===seen&&t-drawn<1000)return next(!pull);seen=s}
+ drawn=t;next();if(live){ease=Math.min(1,ease+raw/.5);
   if(phase==='title'&&!fire&&!balls.length&&(botT-=raw)<0){botT=.7;b.n=b.hits=0;fire={a:botShot(),t:0,q:['plain','split','rubber','ghost','seek','heavy'].map(t=>({t}))};fly=0}
   if(lesson)tutor();step(raw*ease*warp()*(frozen()?0:lesson?.n===1&&hold&&!b.flicked?.3:1));
   if(dirty){dirty=false;if(phase==='play')calc()}
@@ -684,7 +703,7 @@ function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`
 const say=s=>{const e=$('#say');e.textContent='';setTimeout(()=>e.textContent=s,60)};
 let hT=0;function hint(s,ms){if(fast||lesson&&s)return;if(s==='Pull back and let go'&&(run?.vol>5||b?.grid.some((q,i)=>q&&i>=7*COLS)))s='';const e=$('#hint');clearTimeout(hT);if(!s||phase==='title'){e.classList.add('hide');return}e.textContent=s;say(s);e.classList.remove('hide');if(ms)hT=setTimeout(()=>e.classList.add('hide'),ms)}
 
-function setPhase(p){if(fast){phase=p;return}
+function setPhase(p){rouse();if(fast){phase=p;return}
  phase=p;if(p!=='play')land1?.();if(p==='title')lesson=null;$('#coach').classList.toggle('on',!!lesson);if(run&&p!=='title'&&p!=='score')run.phase=p;
  const scr=['select','won','shop','over','ending'].includes(p);B.className=[p==='title'?'title':'',scr?'scr':'',p==='over'?'shop ended':p==='ending'?'shop ended fin':p==='shop'||p==='select'?'shop':p==='won'?'won':'',p==='play'||p==='score'?'live':''].join(' ');
  if(scr){heat=0;tint();$('#slab').classList.remove('on');$('#intro').classList.remove('on');SCREEN[p]()}
@@ -732,7 +751,7 @@ let back=null,popLock=false;
 let byeT=0;
 function open(h,{lock,alert}={}){const p=$('#pop'),q=$('#panel');popLock=!!lock;paused=true;clearTimeout(byeT);q.style.cssText='';p.className='on';q.className='glass g2'+(lock?' lock':'')+(alert?' alert':'');
  q.innerHTML=h+(lock||alert?'':`<button class="x" data-a="close" aria-label="Close">${ico('x')}</button>`);void q.offsetWidth;q.classList.add('form')}
-function close(){document.activeElement?.blur?.();const p=$('#pop');if(p.className==='on'&&!calm.matches){p.className='bye';clearTimeout(byeT);byeT=setTimeout(()=>{p.className='';$('#panel').style.cssText=''},250)}else p.className='';paused=false;ease=0;const f=back;back=null;f?.();hud();if(phase==='shop')SCREEN.shop(true)}
+function close(){rouse();document.activeElement?.blur?.();const p=$('#pop');if(p.className==='on'&&!calm.matches){p.className='bye';clearTimeout(byeT);byeT=setTimeout(()=>{p.className='';$('#panel').style.cssText=''},250)}else p.className='';paused=false;ease=0;const f=back;back=null;f?.();hud();if(phase==='shop')SCREEN.shop(true)}
 let opener=null;new MutationObserver(()=>{const on=$('#pop').className==='on',a=$('#app'),q=$('#panel');if(on){q.setAttribute('aria-label',q.querySelector('h3')?.textContent||'');if(!a.inert){opener=was;a.inert=true;q.focus({preventScroll:true})}}else if(a.inert){a.inert=false;if(opener?.isConnected)opener.focus({preventScroll:true});opener=null}}).observe($('#pop'),{attributes:true,attributeFilter:['class']});
 let was=null;addEventListener('focusin',e=>{if(e.target.closest('#app'))was=e.target});
 // sheets follow your finger, and close if you pull or flick them down
