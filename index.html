@@ -199,7 +199,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #title p{font-size:19px;color:rgba(235,235,245,.74);text-wrap:balance}
 #title .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 #title .bt .btn{flex:1 1 110px;max-width:240px;padding:0 10px}
-#title .btn.round{flex:none;padding:0;width:50px;height:50px;font-size:22px}
+#title .mini{display:flex;gap:10px;flex:none}#title .btn.round{flex:none;padding:0;width:50px;height:50px;font-size:22px}html:not(.rail) #title .btn.tut{width:auto;padding:0 16px 0 13px;display:flex;align-items:center;gap:7px}html:not(.rail) #title .tut small{font:600 15px/1 -apple-system,system-ui,sans-serif}
 
 /* sheets */
 #pop{position:fixed;inset:0;z-index:20;display:none;align-items:end;justify-items:center;padding:calc(var(--st) + 10px) 8px calc(max(var(--sb),8px))}
@@ -299,7 +299,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .rail.left{--rr:auto;--rl:calc(var(--sl) - 60px)}
 .rail #app{padding-right:calc(var(--sr) + 4px)}.rail.left #app{padding-right:calc(var(--sr) + 14px);padding-left:calc(var(--sl) + 4px)}
 .rail #top>.round,.rail #stats,.rail #bank,.rail #title .btn.round,.rail #acts .round,.rail #acts [data-a=roll]{position:fixed;right:var(--rr);left:var(--rl);width:48px;margin:0;z-index:3}
-.rail #top>.round,.rail #title .btn.round{top:var(--rt);height:48px;min-height:0}.rail #title .btn.round[data-a=help]{top:calc(var(--rt) + 60px)}.rail #title .btn.round[data-a=set]{top:calc(var(--rt) + 120px)}
+.rail #top>.round,.rail #title .btn.round{top:var(--rt);height:48px;min-height:0}.rail #title .btn.round[data-a=help]{top:calc(var(--rt) + 60px)}.rail #title .btn.round[data-a=set]{top:calc(var(--rt) + 120px)}.rail #title .btn.round.tut{top:calc(var(--rt) + 196px)}.rail #title .mini{display:contents}.rail #title .tut small{display:block;position:absolute;top:54px;left:50%;transform:translateX(-50%);font:500 12px/1.2 -apple-system,system-ui,sans-serif;color:var(--dim)}
 .rail #title h1{font-size:clamp(40px,11.4vw,62px);white-space:nowrap}.rail #top{min-height:44px}.rail #blind b{font-size:26px!important;letter-spacing:-.022em}.rail #cash{font-size:26px}
 .rail #stats{top:calc(var(--rt) + 60px);flex-direction:column;gap:10px;padding:13px 0 12px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
 .rail #stats b{flex-direction:column;gap:3px;font-size:20px}.rail #stats svg{font-size:18px}.rail #stats span{font-size:12px;margin-top:1px}
@@ -490,6 +490,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <symbol id="i-ph-plant" viewBox="0 0 256 256"><path d="M205.4 159.1a60.9 60.9 0 0 1-31.8 8.8 71.7 71.7 0 0 1-27.4-5.6A55.5 55.5 0 0 0 136 194.5V224a8 8 0 0 1-8.5 8 8.2 8.2 0 0 1-7.5-8.3V211.3L81.4 172.7A52.5 52.5 0 0 1 63.4 176a45.8 45.8 0 0 1-23.9-6.7C17.7 156.1 6 125.6 8.3 87.8a8 8 0 0 1 7.5-7.5c37.8-2.3 68.3 9.4 81.5 31.2A46 46 0 0 1 103.7 140a4 4 0 0 1-6.9 2.4l-19.2-20.1a8 8 0 0 0-11.3 11.3l53.9 55.3c0.1-0.8 0.1-1.6 0.2-2.3a68.6 68.6 0 0 1 18.7-39.5l50.6-53.5a8 8 0 0 0-11.3-11.3l-49 51.8a4 4 0 0 1-6.8-1.7c-4.8-17.5-2.7-34.9 6.4-49.8 17.8-29.5 59.4-45.3 111.2-42.2a8 8 0 0 1 7.5 7.5C250.7 99.7 234.9 141.2 205.4 159.1Z"/></symbol>
 <symbol id="i-ph-chart-donut" viewBox="0 0 256 256"><path d="M120 161.9v65.4a4 4 0 0 1-4.5 4 104.3 104.3 0 0 1-84-64.5 4 4 0 0 1 2.7-5.4L97.3 144.5a4 4 0 0 1 4.4 1.7 32.3 32.3 0 0 0 15.6 12A4 4 0 0 1 120 161.9ZM128.1 24A8 8 0 0 0 120 32V88a7.9 7.9 0 0 0 7.9 8 32 32 0 0 1 10.8 62.1 4 4 0 0 0-2.7 3.8v65.4a4 4 0 0 0 4.4 4A104 104 0 0 0 128.1 24Zm-32 101.5a32 32 0 0 1 4.1-13.4l0-0.1a8 8 0 0 0-0.6-8.9A8.4 8.4 0 0 0 97.2 101L48.9 73.1A8 8 0 0 0 37.9 76 104.1 104.1 0 0 0 25 142.7 4 4 0 0 0 30 146L93.2 129A3.9 3.9 0 0 0 96.1 125.5Z"/></symbol>
 <symbol id="i-ph-play" viewBox="0 0 256 256"><path d="M240 128a15.7 15.7 0 0 1-7.6 13.5L88.3 229.7a16 16 0 0 1-16.2 0.3A15.9 15.9 0 0 1 64 216.1V39.9a15.9 15.9 0 0 1 8.1-13.9 16 16 0 0 1 16.2 0.3L232.4 114.5A15.7 15.7 0 0 1 240 128Z"/></symbol>
+<symbol id="i-ph-cap" viewBox="0 0 256 256"><path d="M176 207.2a119 119 0 0 0 16-7.7V240a8 8 0 0 1-16 0Zm11.8-88.4l-56-29.9a8 8 0 0 0-7.6 14.2L171 128l17-9.1Zm64-29.9l-120-64a8 8 0 0 0-7.6 0l-120 64a8 8 0 0 0 0 14.2L32 117.9v48.4a15.9 15.9 0 0 0 4.1 10.6C49.2 191.5 78.5 216 128 216a130 130 0 0 0 48-8.8V130.7L171 128l-43 22.9L43.8 106l0 0L25 96 128 41.1 231 96l-18.8 10 0 0L188 118.9a8 8 0 0 1 4 7v73.6a115.6 115.6 0 0 0 27.9-22.6A15.9 15.9 0 0 0 224 166.3V117.9l27.8-14.8a8 8 0 0 0 0-14.2Z"/></symbol>
 <symbol id="i-share" viewBox="0 0 256 256"><path d="M216 112v96a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V112A16 16 0 0 1 56 96h64v48a8 8 0 0 0 16 0V96h64A16 16 0 0 1 216 112ZM136 43.3l26.3 26.4a8 8 0 0 0 11.4-11.4l-40-40a8 8 0 0 0-11.4 0l-40 40A8 8 0 0 0 93.7 69.7L120 43.3V96h16Z"/></symbol>
 <symbol id="i-shapes" viewBox="0 0 256 256"><path d="M111.6 181.5A8 8 0 0 1 104 192H24a8 8 0 0 1-7.6-10.5l40-120a8 8 0 0 1 15.2 0ZM208 76a52 52 0 1 0-52 52A52.1 52.1 0 0 0 208 76Zm16 68H136a8 8 0 0 0-8 8v56a8 8 0 0 0 8 8h88a8 8 0 0 0 8-8V152A8 8 0 0 0 224 144Z"/></symbol>
 <symbol id="i-pk-lead" viewBox="0 0 256 256"><path d="M128 128a60 60 0 1 0 120 0a60 60 0 1 0 -120 0z"/><path d="M20 84H92M8 128H104M20 172H92" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -548,11 +549,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div><p id="say" role="status"></p>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="data.js?v=f451466db0"></script>
-<script src="game.js?v=f451466db0"></script>
+<script src="data.js?v=10a022fcfd"></script>
+<script src="game.js?v=10a022fcfd"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='f451466db0';let due=false;
+(()=>{const V='10a022fcfd';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
