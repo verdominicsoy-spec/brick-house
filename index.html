@@ -270,8 +270,9 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .hero{background:var(--card);--r:26px;padding:16px 20px 18px;margin-bottom:12px}.hero span{color:var(--dim);font-size:15px}#screen .hero b{display:block;opacity:1;scale:1;font-size:56px;line-height:1.05;letter-spacing:-.02em}
 .did>svg{color:var(--blue);font-size:18px}#screen .scroll>.hd:first-child{padding-top:2px}.more{display:none}
 @media(min-width:640px) and (min-aspect-ratio:1/1) and (min-height:541px){.narrow{display:none}.more{display:block}#lv .more .hd{padding-top:16px}}
-/* iPhone Duo keeps the clock and battery in a column down one side. Its own apps hang their buttons under them, so this does too */
-.rail{--rr:calc(var(--sr) - 60px);--rl:auto;--rt:174px;--rb:calc(var(--sb) + 8px + var(--rx));--rx:0px}
+/* iPhone Duo keeps the clock and battery in a column down one side. Its own apps hang their buttons under them, so this does too.
+   Music in the Dynamic Island pushes the clock and battery further down, and a page can't tell when it's playing, so --rt always leaves room for it */
+.rail{--rr:calc(var(--sr) - 60px);--rl:auto;--rt:240px;--rb:calc(var(--sb) + 8px + var(--rx));--rx:0px}
 .rail.left{--rr:auto;--rl:calc(var(--sl) - 60px)}
 .rail #app{padding-right:calc(var(--sr) + 4px)}.rail.left #app{padding-right:calc(var(--sr) + 14px);padding-left:calc(var(--sl) + 4px)}
 .rail #top>.round,.rail #stats,.rail #bank,.rail #title .btn.round,.rail #acts .round,.rail #acts [data-a=roll]{position:fixed;right:var(--rr);left:var(--rl);width:48px;margin:0;z-index:3}
@@ -281,9 +282,9 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .rail #stats b{flex-direction:column;gap:3px;font-size:20px}.rail #stats svg{font-size:18px}.rail #stats span{font-size:12px;margin-top:1px}
 .rail #bank{bottom:var(--rb);height:auto;min-width:0;max-height:calc(100% - var(--rt) - 226px - var(--rb));flex-direction:column;gap:5px;padding:15px 0;border-radius:24px}
 .rail #bank::after{inset:-4px 0}.rail #bank .orb{width:auto;min-height:0}
-.rail #bank:has(.orb:nth-child(11)){display:grid;grid-template-columns:repeat(2,12px);gap:5px 6px;justify-content:center}.rail #bank:has(.orb:nth-child(11)) .orb{width:12px;height:12px}
-.rail #bank:has(.orb:nth-child(23)){grid-template-columns:repeat(3,9px);gap:5px}.rail #bank:has(.orb:nth-child(23)) .orb{width:9px;height:9px}
-.rail #bank:has(.orb:nth-child(40)){grid-template-columns:repeat(4,7px);gap:4px}.rail #bank:has(.orb:nth-child(40)) .orb{width:7px;height:7px}
+.rail #bank:has(.orb:nth-child(11)){display:grid;justify-content:center;grid-template-columns:repeat(3,9px);gap:5px}.rail #bank:has(.orb:nth-child(11)) .orb{width:9px;height:9px}
+.rail #bank:has(.orb:nth-child(23)){grid-template-columns:repeat(4,7px);gap:4px}.rail #bank:has(.orb:nth-child(23)) .orb{width:7px;height:7px}
+.rail #bank:has(.orb:nth-child(40)){grid-template-columns:repeat(5,5px);gap:3px}.rail #bank:has(.orb:nth-child(40)) .orb{width:5px;height:5px}
 .rail #stage{gap:0}.rail .title #stage{gap:10px}
 .rail #acts .round{bottom:calc(var(--rb) + 5px);height:48px;min-height:0}
 .rail #acts [data-a=roll]{bottom:calc(var(--rb) + 65px);height:68px;min-height:0;padding:0;border-radius:24px;flex-direction:column;gap:4px;font-size:16px}.rail #acts [data-a=roll] svg{font-size:20px}
@@ -291,8 +292,9 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .rail #score{padding-right:12px;gap:10px}.rail #pts{font-size:24px}.rail #cm{font-size:21px;gap:6px}.rail #cm div{min-width:40px}
 @media not all and (min-width:640px) and (min-aspect-ratio:1/1){#ten .jk{flex:1 1 0;aspect-ratio:auto;height:50px}
 .rail #title #tb{position:fixed;left:calc(var(--sl) + 14px);right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 12px);margin:0;flex-wrap:nowrap;z-index:3}.rail.left #title #tb{left:calc(var(--sl) + 4px);right:calc(var(--sr) + 14px)}.rail #title #tb .btn:not(.round){max-width:none}.rail .title #stage{padding-bottom:62px}.rail #pop{padding-right:calc(var(--sr) + 4px)}.rail.left #pop{padding-right:8px;padding-left:calc(var(--sl) + 4px)}}
-@media(min-width:640px) and (min-aspect-ratio:1/1){.rail{--rt:124px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail #app{grid-template-columns:minmax(0,1fr) min(47vw,(var(--ah,100vh) - 32px)*.79)}.rail #app{max-width:none}.rail #panel:not(.alert){width:calc(100vw - var(--sl) - var(--sr) - 48px - min(47vw,(var(--ah,100vh) - 32px)*.79))}.rail #title h1{font-size:clamp(56px,9vw,100px);white-space:normal}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
-@media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 180px - var(--rb))}}
+@media(min-width:640px) and (min-aspect-ratio:1/1){.rail{--rt:190px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail #app{grid-template-columns:minmax(0,1fr) min(47vw,(var(--ah,100vh) - 32px)*.79)}.rail #app{max-width:none}.rail #panel:not(.alert){width:calc(100vw - var(--sl) - var(--sr) - 48px - min(47vw,(var(--ah,100vh) - 32px)*.79))}.rail #title h1{font-size:clamp(56px,9vw,100px);white-space:normal}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
+@media(max-height:640px){.rail #bank:has(.orb:nth-child(7)):not(:has(.orb:nth-child(11))){display:grid;justify-content:center;grid-template-columns:repeat(2,12px);gap:5px 6px}.rail #bank:has(.orb:nth-child(7)):not(:has(.orb:nth-child(11))) .orb{width:12px;height:12px}}
+@media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 188px - var(--rb))}}
 @media(min-width:841px) and (min-aspect-ratio:1/1) and (min-height:560px) and (max-height:620px){.rail #score{padding:13px 18px 11px;gap:10px 16px}.rail #ring{width:78px;height:78px}.rail #pct{font-size:20px}.rail #calc{padding-top:8px}.rail :is(.live,.ended) #ten.rows{grid-auto-rows:minmax(44px,55px);padding:2px 0}.rail :is(.live,.ended) .rows .jk em{line-height:1.2}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--glass:#2a2a30;--blur:none;--dim:#c9c9d0;--card:#1f1f24;--hair:rgba(255,255,255,.35)}#panel,#acts .glass{--glass:#232329;--blur:none}#scrim{background:rgba(0,0,0,.75)}body::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.15s!important;animation-delay:0s!important;animation-name:fade!important;transition:opacity .15s!important}}
@@ -418,11 +420,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=4bf49b9fe2"></script>
-<script src="game.js?v=4bf49b9fe2"></script>
+<script src="data.js?v=4de7e42500"></script>
+<script src="game.js?v=4de7e42500"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='4bf49b9fe2';let due=false;
+(()=>{const V='4de7e42500';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
