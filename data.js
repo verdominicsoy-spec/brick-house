@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.14',NEWS='A tutorial button'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.15',NEWS='Goals unlock things now'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -94,7 +94,13 @@ const TENANT={
  climb:{n:'Step up',i:'pk-climb',r:1,$:6,d:'×2 Mult if a shot breaks more bricks than the one before it',land:x=>!x.first&&x.n>x.lastN&&{x:2}},
  resale:{n:'Reseller',i:'pk-resale',r:1,$:6,d:'Gains ×0.25 Mult every time you sell another perk',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
  empty:{n:'Room to breathe',i:'pk-empty',r:2,$:8,d:'×0.5 more Mult for every empty perk slot',land:x=>x.free>0&&{x:1+.5*x.free}},
- order:{n:'In order',i:'pk-order',r:2,$:8,st:()=>'Other bricks in between are fine',d:'×2 Mult each time you break green, yellow, orange, red in order',brick:(c,x)=>x.set&&{x:2}}};
+ order:{n:'In order',i:'pk-order',r:2,$:8,st:()=>'Other bricks in between are fine',d:'×2 Mult each time you break green, yellow, orange, red in order',brick:(c,x)=>x.set&&{x:2}},
+ even:{n:'Even number',i:'pk-even',r:0,$:4,g:'runs10',d:'+10 Mult if a shot breaks an even number of bricks',land:x=>x.n>0&&x.n%2===0&&{m:10}},
+ clock:{n:'Long flight',i:'pk-clock',r:0,$:5,g:'air10',d:'+2 Mult for every second a shot lasts, up to +24',land:x=>x.fly>=1&&{m:Math.min(24,2*Math.floor(x.fly))}},
+ book:{n:'Trick book',i:'pk-book',r:1,$:6,g:'tr100',d:'+12 Mult for each different trick you’ve landed this round',land:x=>x.tricks>0&&{m:12*x.tricks}},
+ ache:{n:'Heartbreaker',i:'pk-ache',r:1,$:6,g:'edge',d:'×0.75 more Mult for every heart you’re missing',land:x=>x.lost>0&&{x:1+.75*x.lost}},
+ spend:{n:'Big spender',i:'pk-spend',r:1,$:6,g:'rich100',d:'Gains +1 Mult for every $2 you spend',v0:0,st:t=>`Now +${Math.floor(t.v/2)} Mult`,land:(x,t)=>t.v>1&&{m:Math.floor(t.v/2)}},
+ hot:{n:'Hot streak',i:'pk-hot',r:2,$:8,g:'hot3',d:'Gains ×0.5 Mult every time you beat a round in one shot',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}}};
 // Tricks. Anyone can do them, each one counts once a round, and each is worth ×1.5 Mult on the shot that lands it.
 const TRICK={
  bank:{n:'Bank shot',i:'tr-bank',d:'Bounce your first ball off the side walls twice before it hits a brick'},
@@ -193,7 +199,7 @@ const GOAL={
  half:{n:'Halfway there',i:'ph-flag-pennant',d:'Beat stage 4',t:s=>s.floor>3},
  all:{n:'Broke it down',i:'ph-confetti',d:'Beat all eight stages',t:s=>s.floor>7},
  hard:{n:'The hard way',i:'ph-mountains',d:'Beat all eight stages in Hard',t:s=>s.won.includes('tower')},
- modes:{n:'All rounder',i:'ph-compass',d:'Beat all eight stages in four different modes',t:s=>s.won.length>3},
+ modes:{n:'All rounder',i:'ph-compass',d:'Beat all eight stages in four different modes',p:s=>[s.won.length,4]},
  day:{n:'Daily habit',i:'ph-calendar-check',d:'Beat stage 2 in a daily run',t:s=>s.run?.day&&s.run.floor>2},
  k10:{n:'Big shot',i:'go-k10',d:'Score 10,000 in one shot',t:s=>s.volley>=1e4},
  k100:{n:'Bigger shot',i:'go-k100',d:'Score 100,000 in one shot',t:s=>s.volley>=1e5},
@@ -215,5 +221,42 @@ const GOAL={
  balls:{n:'Full bag',i:'ph-backpack',d:'Own 16 balls',t:s=>s.run?.flock.length>15},
  lvl:{n:'Favorite color',i:'ph-palette',d:'Get one color to level 6',t:s=>s.run?.lv.some(v=>v>4)},
  rare:{n:'Good taste',i:'ph-sunglasses',d:'Hold three rare perks at once',t:s=>s.run?.ten.filter(j=>TENANT[j.id].r===2).length>2},
- perk25:{n:'Collector',i:'ph-books',d:'Find 25 different perks',t:s=>s.seen>24},
- perks:{n:'The whole set',i:'ph-crown',d:'Find every perk',t:s=>s.seen>=Object.keys(TENANT).length}};
+ perk25:{n:'Collector',i:'ph-books',d:'Find 25 different perks',p:s=>[s.seen,25]},
+ perks:{n:'The whole set',i:'ph-crown',d:'Find every perk',p:s=>[s.seen,Object.keys(TENANT).length]},
+ tut:{n:'Class dismissed',i:'ph-cap',d:'Finish the tutorial',t:s=>s.learned},
+ streak3:{n:'Three in a row',i:'ph-fire',d:'Play the daily run 3 days in a row',p:s=>[s.streak,3]},
+ streak7:{n:'Full week',i:'ph-calendar-star',d:'Play the daily run 7 days in a row',p:s=>[s.streak,7]},
+ br1k:{n:'Rubble',i:'ph-shovel',d:'Break 1,000 bricks in all',p:s=>[s.bricks,1000]},
+ br10k:{n:'Wrecking crew',i:'ph-crane',d:'Break 10,000 bricks in all',p:s=>[s.bricks,10000]},
+ runs10:{n:'Regular',i:'ph-repeat',d:'Finish 10 runs',p:s=>[s.runs,10]},
+ runs50:{n:'Can’t stop',i:'ph-infinity',d:'Finish 50 runs',p:s=>[s.runs,50]},
+ tr100:{n:'Trickster',i:'ph-hands-clapping',d:'Land 100 tricks in all',p:s=>[s.trk,100]},
+ n40:{n:'Avalanche',i:'ph-meteor',d:'Break 40 bricks in one shot',t:s=>s.n>39},
+ mono10:{n:'Color blocked',i:'ph-drop-half',d:'Break 10 bricks of one color in one shot',t:s=>s.mono>9},
+ air10:{n:'Frequent flyer',i:'ph-airplane-tilt',d:'Make a shot last 10 seconds',t:s=>s.air>=10},
+ m100:{n:'Off the chart',i:'ph-chart-line-up',d:'Score 100,000,000 in one shot',t:s=>s.volley>=1e8},
+ over10:{n:'Overkill',i:'ph-rocket-launch',d:'Finish a round with 10 times the score you needed',t:s=>s.win&&s.over>=10},
+ hot3:{n:'Can’t miss',i:'ph-target',d:'Beat 3 rounds in a row with one shot each',t:s=>s.run?.ones>2},
+ hands:{n:'Hands off',i:'ph-hand-fist',d:'Beat a boss without flicking',t:s=>s.win&&s.run.bi===2&&!s.fk&&s.canflick},
+ bare:{n:'Minimalist',i:'ph-feather',d:'Beat the stage 2 boss with no perks',t:s=>s.win&&s.run.bi===2&&s.run.floor>1&&!s.run.ten.length},
+ clean4:{n:'Untouched',i:'ph-shield-check',d:'Beat stage 4 without losing a heart',t:s=>s.win&&s.run.bi===2&&s.run.floor>3&&s.run.hurt===0},
+ rich100:{n:'Money bags',i:'ph-vault',d:'Hold $100',t:s=>s.run?.money>=100},
+ full:{n:'Full house',i:'ph-couch',d:'Fill five perk slots or more',t:s=>s.run?.ten.length>4},
+ end10:{n:'Past the end',i:'ph-planet',d:'Reach stage 10',t:s=>s.run?.floor>9},
+ nine:{n:'Seen it all',i:'ph-globe-hemisphere-west',d:'Beat all eight stages in every mode',p:s=>[s.won.length,Object.keys(HOUSE).length]},
+ getter:{n:'Goal getter',i:'ph-list-checks',d:'Reach 40 goals',p:s=>[s.goals,40]}};
+// Looks. They change nothing about how the game plays. g is the goal that unlocks one
+const LOOK={
+ ball:{n:'Balls',one:'ball',l:{
+  smile:{n:'Smiley',g:'tut'},moon:{n:'Moon',g:'day'},tennis:{n:'Tennis',g:'streak3'},basket:{n:'Basketball',g:'bump'},eight:{n:'Eight ball',g:'n24'},
+  melon:{n:'Watermelon',g:'mono10'},pearl:{n:'Pearl',g:'k100'},planet:{n:'Planet',g:'modes'},disco:{n:'Disco',g:'getter'}}},
+ trail:{n:'Trails',one:'trail',l:{
+  frost:{n:'Frost',g:'turn',c:['#5d86b8','#a9d3ee','#eef8ff']},ember:{n:'Ember',g:'one',c:['#7d2a1c','#d9693a','#ffd58a']},bubble:{n:'Bubblegum',g:'every',c:['#8f5fb0','#e48bb4','#ffd3e2']},
+  comet:{n:'Comet',g:'n40',c:['#6a5a2c','#e2c46f','#fffbe8'],long:1},phantom:{n:'Phantom',g:'clean4',c:['#ffffff','#ffffff'],ring:1},dust:{n:'Stardust',g:'show',c:['#cfc6f0','#fff3c4','#ffffff'],dots:1},rainbow:{n:'Rainbow',g:'all',c:['#8d6bd1','#5b9be0','#6cc79a','#e6d06a','#e08a52','#d65c5c']}}},
+ brick:{n:'Bricks',one:'bricks',l:{
+  stitch:{n:'Stitched',g:'clear'},candy:{n:'Candy',g:'k10'},blocks:{n:'Blocks',g:'perk25'},pixel:{n:'Pixel',g:'br1k'},gem:{n:'Cut gem',g:'m1'},neon:{n:'Neon',g:'max'}}},
+ board:{n:'Boards',one:'board',l:{
+  grid:{n:'Blueprint',g:'boss'},dusk:{n:'Dusk',g:'half'},ocean:{n:'Deep sea',g:'port'},stars:{n:'Night sky',g:'streak7'},aurora:{n:'Aurora',g:'top'},gold:{n:'Gold room',g:'hard'}}}};
+// what reaching a goal unlocks: a perk, or a look as [kind, key]
+const GIVES={};for(const k in TENANT)if(TENANT[k].g)GIVES[TENANT[k].g]={perk:k,n:TENANT[k].n,s:`the ${TENANT[k].n} perk`};
+for(const w in LOOK)for(const k in LOOK[w].l){const o=LOOK[w].l[k];GIVES[o.g]={look:[w,k],n:o.n,s:`${w==='brick'?'':'the '}${o.n} ${LOOK[w].one}`}}
