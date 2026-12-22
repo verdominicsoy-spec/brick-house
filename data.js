@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.15',NEWS='Goals unlock things now'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.16',NEWS='Perk levels, ranks and cosmetics'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -46,50 +46,50 @@ const TENANT={
  stakes:{n:'High stakes',i:'pk-stakes',r:1,$:6,d:'×2.5 Mult in rounds you raised, and in boss rounds',land:x=>x.high&&{x:2.5}},
  fifth:{n:'Every 6th brick',i:'pk-fifth',r:2,$:8,d:'Every 6th brick in a shot gives ×1.5 Mult',brick:(c,x)=>x.n%6===0&&{x:1.5}},
  wide:{n:'Bigger balls',i:'pk-wide',r:0,$:5,d:'Balls are 50% bigger. +6 Mult',land:()=>({m:6})},
- rent:{n:'Bonus pay',i:'pk-rent',r:0,$:5,d:'Pays $4 after every round'},
+ rent:{n:'Bonus pay',i:'pk-rent',r:0,$:5,d:'Pays $4 after every round',l:['Pays $6 after every round','Pays $8 after every round']},
  bank:{n:'Wall bounces',i:'pk-bank',r:0,$:5,d:'+1 Mult for every 3 wall bounces, up to +20',land:x=>x.walls>2&&{m:Math.min(20,Math.floor(x.walls/3))}},
  loft:{n:'Ceiling Points',i:'pk-loft',r:0,$:5,d:'Hits after touching the ceiling give +30 Points'},
  sky:{n:'Ceiling Mult',i:'pk-sky',r:1,$:6,d:'+8 Mult every time a ball touches the ceiling, up to +80',land:x=>x.ceil&&{m:Math.min(80,8*x.ceil)}},
  rally:{n:'Hit counter',i:'pk-rally',r:1,$:6,d:'+1 Mult for every 5 hits in a shot',land:x=>x.hits>4&&{m:Math.floor(x.hits/5)}},
  rush:{n:'One less shot',i:'pk-rush',r:1,$:7,d:'×2 Mult, but you get one fewer shot',land:()=>({x:2})},
  tight:{n:'Hidden aim',i:'pk-tight',r:1,$:7,d:'×2 Mult, but you lose the aim line',land:()=>({x:2})},
- twin:{n:'Extra balls',i:'pk-twin',r:1,$:7,d:'Two extra plain balls join every shot'},
- net:{n:'Safety net',i:'pk-net',r:1,$:6,d:'The first 3 balls to fall each shot bounce back up'},
+ twin:{n:'Extra balls',i:'pk-twin',r:1,$:7,d:'Two extra plain balls join every shot',l:['Three extra plain balls join every shot','Four extra plain balls join every shot']},
+ net:{n:'Safety net',i:'pk-net',r:1,$:6,d:'The first 3 balls to fall each shot bounce back up',l:['The first 5 balls to fall each shot bounce back up','The first 7 balls to fall each shot bounce back up']},
  mag:{n:'Magnet',i:'pk-mag',r:1,$:6,d:'Balls curve towards the nearest brick. +15 Mult',land:()=>({m:15})},
- drill:{n:'Drill',i:'pk-drill',r:2,$:8,d:'Balls smash straight through any brick they break'},
- mitt:{n:'Extra damage',i:'pk-mitt',r:1,$:7,d:'Every ball does +1 damage'},
+ drill:{n:'Drill',i:'pk-drill',r:2,$:8,d:'Balls smash straight through any brick they break',l:['Balls smash straight through any brick they break, and do +1 damage','Balls smash straight through any brick they break, and do +2 damage']},
+ mitt:{n:'Extra damage',i:'pk-mitt',r:1,$:7,d:'Every ball does +1 damage',l:['Every ball does +2 damage','Every ball does +3 damage']},
  last:{n:'Last shot',i:'pk-last',r:1,$:6,d:'×3 Mult on your last shot',land:x=>x.last&&{x:3}},
  open:{n:'First brick',i:'pk-open',r:0,$:4,d:'The first brick of a shot gives +80 Points',brick:(c,x)=>x.n===1&&{p:80}},
  party:{n:'Perk bonus',i:'pk-party',r:0,$:4,d:'+2 Mult for each perk you have',land:x=>({m:2*x.nt})},
  wreck:{n:'Brick counter',i:'pk-wreck',r:1,$:6,d:'Gains +1 Point for every 2 bricks you break',v0:0,st:t=>`Now +${Math.floor(t.v/2)} Points`,land:(x,t)=>t.v>1&&{p:Math.floor(t.v/2)}},
  save:{n:'Savings',i:'pk-save',r:0,$:5,d:'+5 Points for each $1 you hold',land:x=>x.money>0&&{p:5*x.money}},
- copy:{n:'Copy',i:'pk-copy',r:2,$:9,d:'Copies the scoring of the next perk'},
- cap:{n:'Explosions',i:'pk-cap',r:1,$:6,d:'Every 6th brick your balls break explodes. Explosions don’t count',st:t=>`${6-(t.v||0)%6} to go`},
- echo:{n:'Triple score',i:'pk-echo',r:1,$:6,d:'Every 5th brick in a shot scores three times'},
+ copy:{n:'Copy',i:'pk-copy',r:2,$:9,d:'Copies the scoring of the next perk',l:['Copies the scoring of the next perk, half as strong again','Copies the scoring of the next perk, twice as strong']},
+ cap:{n:'Explosions',i:'pk-cap',r:1,$:6,d:'Every 6th brick your balls break explodes. Explosions don’t count',l:['Every 5th brick your balls break explodes. Explosions don’t count','Every 4th brick your balls break explodes. Explosions don’t count'],st:t=>{const n=[6,5,4][(t.l||1)-1];return`${n-(t.v||0)%n} to go`}},
+ echo:{n:'Triple score',i:'pk-echo',r:1,$:6,d:'Every 5th brick in a shot scores three times',l:['Every 5th brick in a shot scores four times','Every 5th brick in a shot scores five times']},
  ext:{n:'Growing Mult',i:'pk-ext',r:2,$:8,d:'Gains ×0.25 Mult for every round you beat',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
- dice:{n:'Random Mult',i:'pk-dice',r:0,$:4,d:'+1 to +12 Mult, different every shot',land:()=>({m:1+Math.floor(Math.random()*12)})},
+ dice:{n:'Random Mult',i:'pk-dice',r:0,$:4,d:'+1 to +12 Mult, different every shot',l:['+2 to +18 Mult, different every shot','+2 to +24 Mult, different every shot'],land:()=>({m:1+Math.floor(Math.random()*12)})},
  count:{n:'Ball bonus',i:'pk-count',r:0,$:4,d:'+1 Mult for each ball you own',land:x=>({m:x.balls})},
- tip:{n:'Lucky dollar',i:'pk-tip',r:0,$:5,d:'8% chance to earn $1 when a brick breaks'},
- crit:{n:'Lucky hits',i:'pk-crit',r:0,$:5,d:'15% chance for a hit to do triple damage'},
+ tip:{n:'Lucky dollar',i:'pk-tip',r:0,$:5,d:'8% chance to earn $1 when a brick breaks',l:['12% chance to earn $1 when a brick breaks','16% chance to earn $1 when a brick breaks']},
+ crit:{n:'Lucky hits',i:'pk-crit',r:0,$:5,d:'15% chance for a hit to do triple damage',l:['23% chance for a hit to do triple damage','30% chance for a hit to do triple damage']},
  cash:{n:'Money Mult',i:'pk-cash',r:1,$:6,d:'+1 Mult for every $4 you hold',land:x=>x.money>3&&{m:Math.floor(x.money/4)}},
  first:{n:'First shot',i:'pk-first',r:1,$:6,d:'×3 Mult on the first shot of a round',land:x=>x.first&&{x:3}},
  close:{n:'Close call',i:'pk-close',r:2,$:8,d:'×3 Mult when a brick is about to cross the line',land:x=>x.low&&{x:3}},
  melt:{n:'Melting Mult',i:'pk-melt',r:1,$:7,d:'×2.5 Mult, but it loses ×0.25 after every round',v0:2.5,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
- lucky:{n:'Lucky wall',i:'pk-lucky',r:1,$:7,d:'Special bricks turn up twice as often'},
- blast:{n:'Bigger blasts',i:'pk-blast',r:1,$:6,d:'Explosions reach further and do 2 more damage'},
- stall:{n:'Hold the wall',i:'pk-stall',r:1,$:6,d:'The wall doesn’t drop after a shot that breaks 8 or more bricks'},
- prize:{n:'Boss prize',i:'pk-prize',r:1,$:7,d:'Every color goes up a level when you beat a boss'},
- again:{n:'Bonus shot',i:'pk-again',r:1,$:7,d:'Break 15 bricks in one shot to get a shot back, once a round'},
- spread:{n:'Spreading color',i:'pk-spread',r:0,$:4,d:'A broken brick paints the bricks beside it its own color'},
- boost:{n:'Power boost',i:'pk-boost',r:2,$:8,d:'Ball powers go off twice as often'},
- spare:{n:'Second chance',i:'pk-spare',r:2,$:8,d:'Run out of shots past half the target and you still win. Works once'},
- lead:{n:'Leader',i:'pk-lead',r:0,$:4,d:'The first ball you fire does +3 damage'},
- plain:{n:'Plain power',i:'pk-plain',r:0,$:5,d:'Plain balls do +1 damage'},
+ lucky:{n:'Lucky wall',i:'pk-lucky',r:1,$:7,d:'Special bricks turn up twice as often',l:['Special bricks turn up 2.5 times as often','Special bricks turn up three times as often']},
+ blast:{n:'Bigger blasts',i:'pk-blast',r:1,$:6,d:'Explosions reach further and do 2 more damage',l:['Explosions reach much further and do 3 more damage','Explosions reach further still and do 4 more damage']},
+ stall:{n:'Hold the wall',i:'pk-stall',r:1,$:6,d:'The wall doesn’t drop after a shot that breaks 8 or more bricks',l:['The wall doesn’t drop after a shot that breaks 6 or more bricks','The wall doesn’t drop after a shot that breaks 4 or more bricks']},
+ prize:{n:'Boss prize',i:'pk-prize',r:1,$:7,d:'Every color goes up a level when you beat a boss',l:['Every color goes up two levels when you beat a boss','Every color goes up three levels when you beat a boss']},
+ again:{n:'Bonus shot',i:'pk-again',r:1,$:7,d:'Break 15 bricks in one shot to get a shot back, once a round',l:['Break 12 bricks in one shot to get a shot back, once a round','Break 9 bricks in one shot to get a shot back, once a round']},
+ spread:{n:'Spreading color',i:'pk-spread',r:0,$:4,d:'A broken brick paints the bricks beside it its own color',l:['A broken brick paints two bricks on each side its own color','A broken brick paints three bricks on each side its own color']},
+ boost:{n:'Power boost',i:'pk-boost',r:2,$:8,d:'Ball powers go off twice as often',l:['Ball powers go off 2.5 times as often','Ball powers go off three times as often']},
+ spare:{n:'Second chance',i:'pk-spare',r:2,$:8,d:'Run out of shots past half the target and you still win. Works once',l:['Run out of shots past a third of the target and you still win. Works once','Run out of shots past a fifth of the target and you still win. Works once']},
+ lead:{n:'Leader',i:'pk-lead',r:0,$:4,d:'The first ball you fire does +3 damage',l:['The first ball you fire does +5 damage','The first ball you fire does +7 damage']},
+ plain:{n:'Plain power',i:'pk-plain',r:0,$:5,d:'Plain balls do +1 damage',l:['Plain balls do +2 damage','Plain balls do +3 damage']},
  edge:{n:'Outside columns',i:'pk-edge',r:0,$:4,d:'Bricks in the two outside columns give +4 Mult',brick:(c,x)=>(x.col<1||x.col>6)&&{m:4}},
  top:{n:'Top shelf',i:'pk-top',r:0,$:5,d:'Bricks in the top three rows give +3 Mult',brick:(c,x)=>x.row<3&&{m:3}},
  wrist:{n:'Quick wrist',i:'pk-wrist',r:0,$:4,d:'Bricks you break after a flick give +6 Mult',brick:(c,x)=>x.flicked&&{m:6}},
  still:{n:'Steady hand',i:'pk-still',r:1,$:7,d:'×2 Mult while you still have a flick left',land:x=>x.flicks>0&&{x:2}},
- flair:{n:'Show-off',i:'pk-flair',r:1,$:7,d:'Tricks give ×2 Mult instead of ×1.5'},
+ flair:{n:'Show-off',i:'pk-flair',r:1,$:7,d:'Tricks give ×2 Mult instead of ×1.5',l:['Tricks give ×2.5 Mult instead of ×1.5','Tricks give ×3 Mult instead of ×1.5']},
  mark:{n:'Bullseye',i:'pk-mark',r:1,$:6,d:'One brick is marked before every shot. Break it for ×2.5 Mult',brick:c=>c.z&&{x:2.5}},
  climb:{n:'Step up',i:'pk-climb',r:1,$:6,d:'×2 Mult if a shot breaks more bricks than the one before it',land:x=>!x.first&&x.n>x.lastN&&{x:2}},
  resale:{n:'Reseller',i:'pk-resale',r:1,$:6,d:'Gains ×0.25 Mult every time you sell another perk',v0:1,st:t=>`Now ×${t.v} Mult`,land:(x,t)=>t.v>1&&{x:t.v}},
@@ -221,42 +221,66 @@ const GOAL={
  balls:{n:'Full bag',i:'ph-backpack',d:'Own 16 balls',t:s=>s.run?.flock.length>15},
  lvl:{n:'Favorite color',i:'ph-palette',d:'Get one color to level 6',t:s=>s.run?.lv.some(v=>v>4)},
  rare:{n:'Good taste',i:'ph-sunglasses',d:'Hold three rare perks at once',t:s=>s.run?.ten.filter(j=>TENANT[j.id].r===2).length>2},
- perk25:{n:'Collector',i:'ph-books',d:'Find 25 different perks',p:s=>[s.seen,25]},
+ perk25:{n:'Collector',i:'ph-books',d:'Find 40 different perks',p:s=>[s.seen,40]},
  perks:{n:'The whole set',i:'ph-crown',d:'Find every perk',p:s=>[s.seen,Object.keys(TENANT).length]},
  tut:{n:'Class dismissed',i:'ph-cap',d:'Finish the tutorial',t:s=>s.learned},
- streak3:{n:'Three in a row',i:'ph-fire',d:'Play the daily run 3 days in a row',p:s=>[s.streak,3]},
- streak7:{n:'Full week',i:'ph-calendar-star',d:'Play the daily run 7 days in a row',p:s=>[s.streak,7]},
- br1k:{n:'Rubble',i:'ph-shovel',d:'Break 1,000 bricks in all',p:s=>[s.bricks,1000]},
- br10k:{n:'Wrecking crew',i:'ph-crane',d:'Break 10,000 bricks in all',p:s=>[s.bricks,10000]},
- runs10:{n:'Regular',i:'ph-repeat',d:'Finish 10 runs',p:s=>[s.runs,10]},
- runs50:{n:'Can’t stop',i:'ph-infinity',d:'Finish 50 runs',p:s=>[s.runs,50]},
- tr100:{n:'Trickster',i:'ph-hands-clapping',d:'Land 100 tricks in all',p:s=>[s.trk,100]},
- n40:{n:'Avalanche',i:'ph-meteor',d:'Break 40 bricks in one shot',t:s=>s.n>39},
- mono10:{n:'Color blocked',i:'ph-drop-half',d:'Break 10 bricks of one color in one shot',t:s=>s.mono>9},
- air10:{n:'Frequent flyer',i:'ph-airplane-tilt',d:'Make a shot last 10 seconds',t:s=>s.air>=10},
- m100:{n:'Off the chart',i:'ph-chart-line-up',d:'Score 100,000,000 in one shot',t:s=>s.volley>=1e8},
- over10:{n:'Overkill',i:'ph-rocket-launch',d:'Finish a round with 10 times the score you needed',t:s=>s.win&&s.over>=10},
- hot3:{n:'Can’t miss',i:'ph-target',d:'Beat 3 rounds in a row with one shot each',t:s=>s.run?.ones>2},
+ streak3:{n:'Five in a row',i:'ph-fire',d:'Play the daily run 5 days in a row',p:s=>[s.streak,5]},
+ streak7:{n:'Two weeks straight',i:'ph-calendar-star',d:'Play the daily run 14 days in a row',p:s=>[s.streak,14]},
+ br1k:{n:'Rubble',i:'ph-shovel',d:'Break 5,000 bricks in all',p:s=>[s.bricks,5000]},
+ br10k:{n:'Wrecking crew',i:'ph-crane',d:'Break 50,000 bricks in all',p:s=>[s.bricks,50000]},
+ runs10:{n:'Regular',i:'ph-repeat',d:'Finish 25 runs',p:s=>[s.runs,25]},
+ runs50:{n:'Can’t stop',i:'ph-infinity',d:'Finish 100 runs',p:s=>[s.runs,100]},
+ tr100:{n:'Trickster',i:'ph-hands-clapping',d:'Land 300 tricks in all',p:s=>[s.trk,300]},
+ n40:{n:'Avalanche',i:'ph-meteor',d:'Break 50 bricks in one shot',t:s=>s.n>49},
+ mono10:{n:'Color blocked',i:'ph-drop-half',d:'Break 15 bricks of one color in one shot',t:s=>s.mono>14},
+ air10:{n:'Frequent flyer',i:'ph-airplane-tilt',d:'Make a shot last 12 seconds',t:s=>s.air>=12},
+ m100:{n:'Off the chart',i:'ph-chart-line-up',d:'Score a billion in one shot',t:s=>s.volley>=1e9},
+ over10:{n:'Overkill',i:'ph-rocket-launch',d:'Finish a round with 25 times the score you needed',t:s=>s.win&&s.over>=25},
+ hot3:{n:'Can’t miss',i:'ph-target',d:'Beat 5 rounds in a row with one shot each',t:s=>s.run?.ones>4},
  hands:{n:'Hands off',i:'ph-hand-fist',d:'Beat a boss without flicking',t:s=>s.win&&s.run.bi===2&&!s.fk&&s.canflick},
  bare:{n:'Minimalist',i:'ph-feather',d:'Beat the stage 2 boss with no perks',t:s=>s.win&&s.run.bi===2&&s.run.floor>1&&!s.run.ten.length},
  clean4:{n:'Untouched',i:'ph-shield-check',d:'Beat stage 4 without losing a heart',t:s=>s.win&&s.run.bi===2&&s.run.floor>3&&s.run.hurt===0},
- rich100:{n:'Money bags',i:'ph-vault',d:'Hold $100',t:s=>s.run?.money>=100},
+ rich100:{n:'Money bags',i:'ph-vault',d:'Hold $150',t:s=>s.run?.money>=150},
  full:{n:'Full house',i:'ph-couch',d:'Fill five perk slots or more',t:s=>s.run?.ten.length>4},
  end10:{n:'Past the end',i:'ph-planet',d:'Reach stage 10',t:s=>s.run?.floor>9},
  nine:{n:'Seen it all',i:'ph-globe-hemisphere-west',d:'Beat all eight stages in every mode',p:s=>[s.won.length,Object.keys(HOUSE).length]},
- getter:{n:'Goal getter',i:'ph-list-checks',d:'Reach 40 goals',p:s=>[s.goals,40]}};
+ getter:{n:'Goal getter',i:'ph-list-checks',d:'Reach 45 goals',p:s=>[s.goals,45]}};
 // Looks. They change nothing about how the game plays. g is the goal that unlocks one
 const LOOK={
  ball:{n:'Balls',one:'ball',l:{
   smile:{n:'Smiley',g:'tut'},moon:{n:'Moon',g:'day'},tennis:{n:'Tennis',g:'streak3'},basket:{n:'Basketball',g:'bump'},eight:{n:'Eight ball',g:'n24'},
-  melon:{n:'Watermelon',g:'mono10'},pearl:{n:'Pearl',g:'k100'},planet:{n:'Planet',g:'modes'},disco:{n:'Disco',g:'getter'}}},
+  melon:{n:'Watermelon',g:'mono10'},pearl:{n:'Pearl',g:'k100'},planet:{n:'Planet',g:'modes'},disco:{n:'Disco',g:'getter'},beach:{n:'Beach ball'},cookie:{n:'Cookie'},earth:{n:'Earth'},yin:{n:'Yin yang'},crystal:{n:'Crystal'}}},
  trail:{n:'Trails',one:'trail',l:{
   frost:{n:'Frost',g:'turn',c:['#5d86b8','#a9d3ee','#eef8ff']},ember:{n:'Ember',g:'one',c:['#7d2a1c','#d9693a','#ffd58a']},bubble:{n:'Bubblegum',g:'every',c:['#8f5fb0','#e48bb4','#ffd3e2']},
-  comet:{n:'Comet',g:'n40',c:['#6a5a2c','#e2c46f','#fffbe8'],long:1},phantom:{n:'Phantom',g:'clean4',c:['#ffffff','#ffffff'],ring:1},dust:{n:'Stardust',g:'show',c:['#cfc6f0','#fff3c4','#ffffff'],dots:1},rainbow:{n:'Rainbow',g:'all',c:['#8d6bd1','#5b9be0','#6cc79a','#e6d06a','#e08a52','#d65c5c']}}},
+  comet:{n:'Comet',g:'n40',c:['#6a5a2c','#e2c46f','#fffbe8'],long:1},phantom:{n:'Phantom',g:'clean4',c:['#ffffff','#ffffff'],ring:1},dust:{n:'Stardust',g:'show',c:['#cfc6f0','#fff3c4','#ffffff'],dots:1},rainbow:{n:'Rainbow',g:'all',c:['#8d6bd1','#5b9be0','#6cc79a','#e6d06a','#e08a52','#d65c5c']},lime:{n:'Lime',c:['#3f6b2a','#9ed452','#f2ffd0']},sunset:{n:'Sunset',c:['#5b3a8c','#d95f7c','#ffc46b']},violet:{n:'Violet',c:['#38307a','#8b7be8','#e6dcff']},bit:{n:'8-bit',c:['#5b9be0','#6cc79a','#e6d06a','#e08a52'],sq:1}}},
+ launch:{n:'Launchers',one:'launcher',l:{
+  wood:{n:'Wood',g:'full'},donut:{n:'Donut',g:'balls'},vinyl:{n:'Vinyl',g:'runs50'},marble:{n:'Marble',g:'hands'},lava:{n:'Lava',g:'m100'},nebula:{n:'Nebula',g:'end10'},opal:{n:'Opal',g:'perks'},royal:{n:'Royal',g:'nine'},cog:{n:'Cog'},flower:{n:'Flower'},hole:{n:'Black hole'}}},
  brick:{n:'Bricks',one:'bricks',l:{
-  stitch:{n:'Stitched',g:'clear'},candy:{n:'Candy',g:'k10'},blocks:{n:'Blocks',g:'perk25'},pixel:{n:'Pixel',g:'br1k'},gem:{n:'Cut gem',g:'m1'},neon:{n:'Neon',g:'max'}}},
+  stitch:{n:'Stitched',g:'clear'},candy:{n:'Candy',g:'k10'},blocks:{n:'Blocks',g:'perk25'},pixel:{n:'Pixel',g:'br1k'},gem:{n:'Cut gem',g:'m1'},neon:{n:'Neon',g:'max'},polka:{n:'Polka dot'},check:{n:'Checkered'},wave:{n:'Wavy'}}},
+ burst:{n:'Break effects',one:'break effect',l:{
+  bubbles:{n:'Bubbles',g:'last'},petals:{n:'Petals',g:'lvl'},coins:{n:'Coins',g:'rich'},hearts:{n:'Hearts',g:'raise'},stars:{n:'Stars',g:'rare'},snow:{n:'Snow',g:'bare'},confetti:{n:'Confetti',g:'over10'},sparks:{n:'Fireworks',g:'br10k'},leaves:{n:'Leaves'},notes:{n:'Notes'}}},
  board:{n:'Boards',one:'board',l:{
-  grid:{n:'Blueprint',g:'boss'},dusk:{n:'Dusk',g:'half'},ocean:{n:'Deep sea',g:'port'},stars:{n:'Night sky',g:'streak7'},aurora:{n:'Aurora',g:'top'},gold:{n:'Gold room',g:'hard'}}}};
+  grid:{n:'Blueprint',g:'boss'},dusk:{n:'Dusk',g:'half'},ocean:{n:'Deep sea',g:'port'},stars:{n:'Night sky',g:'streak7'},aurora:{n:'Aurora',g:'top'},gold:{n:'Gold room',g:'hard'},forest:{n:'Forest'},hex:{n:'Honeycomb'},synth:{n:'Synthwave'}}}};
+// one reward for every rank from 2 to 50: a perk on its own, or a look as slot:key
+const RANKS='spread ball:beach twin dice trail:lime again edge brick:polka blast lead launch:cog echo loft burst:leaves flair wrist ball:cookie still stall trail:sunset mono drill board:forest party resale brick:check cash ball:earth top climb trail:violet prize board:hex spare mark launch:flower rush ball:yin stakes burst:notes copy brick:wave tight trail:bit empty board:synth ball:crystal order launch:hole'.split(' ');
+RANKS.forEach((v,i)=>{const[w,k]=v.split(':');(k?LOOK[w].l[k]:TENANT[w]).rk=i+2});
+// what each rank takes in all. A rank early on is a round or two, the last ones take several runs each
+const needs=r=>60*(r-1)+35*(r-1)**2, rankAt=x=>{let r=1;while(x>=needs(r+1))r++;return r};
 // what reaching a goal unlocks: a perk, or a look as [kind, key]
-const GIVES={};for(const k in TENANT)if(TENANT[k].g)GIVES[TENANT[k].g]={perk:k,n:TENANT[k].n,s:`the ${TENANT[k].n} perk`};
-for(const w in LOOK)for(const k in LOOK[w].l){const o=LOOK[w].l[k];GIVES[o.g]={look:[w,k],n:o.n,s:`${w==='brick'?'':'the '}${o.n} ${LOOK[w].one}`}}
+const GIVES={},giveLook=(w,k)=>({look:[w,k],n:LOOK[w].l[k].n,s:w==='brick'?LOOK[w].l[k].n+' bricks':'the '+LOOK[w].l[k].n+(LOOK[w].l[k].n.endsWith(LOOK[w].one)?'':' '+LOOK[w].one)}),givePerk=k=>({perk:k,n:TENANT[k].n,s:`the ${TENANT[k].n} perk`});for(const k in TENANT)if(TENANT[k].g)GIVES[TENANT[k].g]=givePerk(k);
+for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[k].g]=giveLook(w,k)}
+const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
+// What changed, newest first, shown under What's new. Add an entry at the top with every update
+const LOG=[
+ [VERSION,NEWS,['Upgrade any perk to level 2 and 3. Tap it to see what it would do','50 ranks to climb, with perks and looks to unlock on the way','Cosmetics has its own button, a live preview and 20 more looks, including launchers and break effects','Goals take longer to reach. Everything you already unlocked is still yours','The round beaten screen comes crashing down behind the bricks','The target reached circle grows out of the brick that got you there','A list of what changed in every version']],
+ ['2.15','50 goals',['22 new goals, and most of them unlock something','Looks for balls, trails, bricks and boards','6 new perks to unlock']],
+ ['2.14','Tutorial button',['Replay the tutorial any time from the title screen']],
+ ['2.13','A practice round',['Learn the basics in three shots','A new target reached animation','Big scores stay on their cards','Uses less battery when nothing is moving']],
+ ['2.12','Tappable tricks',['Tap the trick icons by the launcher to see what they are']],
+ ['2.11','What a perk is worth',['Every perk shows how much of your score it earned']],
+ ['2.10','Records and streaks',['A gentler start for new players','Records, daily streaks and sharing','Color shapes, for telling bricks apart without color','Weak perks raised and the strongest ones lowered']],
+ ['2.9','Flicks and tricks',['Flick the balls to a new course in mid air, once a round','Six tricks to land','Ball order matters','12 perks, 3 balls and 3 bosses']],
+ ['2.8','A shop with no scrolling',['The whole shop fits on one screen','Tap a card to read all of it']],
+ ['2.7','An icon for everything',['Every perk, ball, brick and upgrade has its own icon','A perk’s color is always its rarity','Shields block hits from below']],
+ ['2.6','Room for music',['Buttons move out of the way when music is playing']],
+ ['2.5','Wall shapes and twists',['Every round has its own wall shape','Most rounds have a twist','Raise the stakes for more money']]];
