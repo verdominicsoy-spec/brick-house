@@ -371,7 +371,6 @@ function step(dt){
 function path(a,len){const o=Object.assign(mkBall({k:0,t:['ghost','lob'].includes(run.flock[0].t)?run.flock[0].t:'plain',d:dmg(run.flock[0])-1},a),{r:size(run.flock[0].t)}),out=[],mag=has('mag'),F=1/60,n=Math.ceil(V*F/4),q=V*F/n;out.hit=null;o.gonner=new Set;let d=0,turns=0;
  while(d<len&&o.y<H-14){if(mag)pullIn(o,F);fall(o,F);keep(o,V);
   for(let k=0;k<n&&d<len&&o.y<H-14;k++){const e=advance(o,F/n,false);d+=q;if(e>2&&!out.hit)out.hit=[o.hit,o.x,o.y];if(e&&e<4&&++turns>5)return out;if(d%14<q)out.push(o.x,o.y)}}return out}
-let botT=.8;
 function botShot(){let best=null;const n=fast?6:3;for(let k=0;k<n;k++){const a=(rnd()*2-1)*1.2,o=mkBall({t:'plain'},a);let hits=0;for(let d=0;d<1500&&o.y<H-14;d+=5)if(advance(o,5/V,false)===3)hits++;if(!best||hits>best[1])best=[a,hits]}return best[0]}
 
 /* ---------- draw ---------- */
@@ -645,8 +644,7 @@ let gap=0,nap=0,seen='',drawn=0;
 const next=still=>{if(still)nap=setTimeout(()=>{nap=0;requestAnimationFrame(frame)},120);else requestAnimationFrame(frame)};
 function rouse(){gap=0;seen='';if(nap){clearTimeout(nap);nap=0;requestAnimationFrame(frame)}}
 const popped=()=>$('#pop').classList.contains('on'),lowest=()=>(LAST-(boss('press')?2:1))*COLS;
-function mood(){if(phase==='title')return popped()?1:3;
- if(balls.length||fire||snap||wantPlay||dirty||slow>0||moment>0||ease<1&&phase==='play'||slide>0||breach>0||shake>.1||phase==='play'&&heat>0||b.fall!=null||parts.length||pops.length||husks.length||bolts.length||rings.length||Math.abs(tally-tallyTo())>.005
+function mood(){if(balls.length||fire||snap||wantPlay||dirty||slow>0||moment>0||ease<1&&phase==='play'||slide>0||breach>0||shake>.1||phase==='play'&&heat>0||b.fall!=null||parts.length||pops.length||husks.length||bolts.length||rings.length||Math.abs(tally-tallyTo())>.005
   ||walk?.b===b&&!b.fired&&time-walk.t<7.2||b.grid.some(q=>q&&(q.t<1||q.f>0||Math.abs(q.nx||0)>.2||Math.abs(q.ny||0)>.2)))return 2;
  return gust||boss('gale')||canAim()&&b.grid.some((q,i)=>q&&i>=lowest())?1:0}
 // everything a still board shows, so a change to any of it gets drawn
@@ -655,16 +653,15 @@ for(const k of['pointerdown','touchstart','pointerup','keydown','focus','pagesho
 function frame(t){
  if(gap&&t-last<gap&&t>=last)return next();
  const raw=Math.min(.034,(t-last)/1000||0);if(balls.length&&phase==='play'&&t-last<1000){stats.fps[0]++;stats.fps[1]+=Math.round(t-last);if(t-last>25)stats.fps[2]++}last=t;slowly(raw);
- const live=phase==='play'&&!paused||phase==='title'||!!dropping;if(!(live||phase==='score')||!bgc||document.hidden)return next(true);
+ const live=phase==='play'&&!paused||!!dropping;if(!(live||phase==='score')||!bgc||document.hidden)return next(true);
  heat=phase==='score'?heat:Math.max(phase==='play'&&b.hits?hot01():0,heat-raw*.45);tint();
- demo(t);const m=mood();gap=[0,28,0,12][m];
+ demo(t);const m=mood();gap=m===1?28:0;
  if(m)seen='';else{const s=look();if(s===seen&&t-drawn<1000)return next(!pull);seen=s}
  drawn=t;next();if(live){ease=Math.min(1,ease+raw/.5);
-  if(phase==='title'&&!fire&&!balls.length&&(botT-=raw)<0){botT=.7;b.n=b.hits=0;fire={a:botShot(),t:0,q:['plain','split','rubber','ghost','seek','heavy'].map(t=>({t}))};fly=0}
   if(lesson)tutor();step(raw*ease*warp()*(frozen()?0:lesson?.n===1&&hold&&!b.flicked?.3:1));
   if(dirty){dirty=false;if(phase==='play')calc()}
   if(phase==='play')strip();
-  if(wantPlay){wantPlay=false;if(phase==='title'){descend(1);for(const q of b.grid)if(q)q.hp=Math.min(q.hp,3)}else if(phase==='play')cashIn()}}
+  if(wantPlay){wantPlay=false;if(phase==='play')cashIn()}}
  draw(raw*warp());dropStep()}
 
 /* ---------- sound ---------- */
@@ -698,7 +695,7 @@ const ui={
  off(){thock(277,.24);thock(185,.3,.06)},
  no(){thock(123,.4,0,.09);thock(117,.34,.085,.1)},
  tick(p=0){feel('tick');hum(330+p*150,.018,.12);air(1100+p*500,.009,.16,null,.7,0,'lowpass',.0008)}};
-const KIND={up:'tap',news:'open',stats:'tap',tell:'open',tricks:'open',ord:'tap',level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
+const KIND={day:'open',more:'tap',up:'tap',news:'open',stats:'tap',tell:'open',tricks:'open',ord:'tap',level:'open',goals:'tap',endless:'go',start:'go',next:'go',new:'go',cont:'go',cash:'go',close:'back',home:'back',menu:'open',tenant:'open',deck:'open',help:'open',set:'open',wipe:'open',moving:'open',copy:'tap',paste:'tap',usecode:'go',usesave:'go',erase:'back',coll:'open',peek:'open',pickh:'open',mv:'tap',take:'tap',buy:'tap',sell:'tap',roll:'tap'};
 const semi=n=>Math.pow(2,n/12),PEN=[0,2,4,7,9];const note=n=>semi(PEN[n%5]+12*Math.floor(n/5));
 // a streak climbs five notes, then rocks between the low ones for as long as it lasts, a little softer all the while
 const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
@@ -803,10 +800,10 @@ function flyTo(from,to,{txt:t='',html='',cls='',ms=420,done}={}){
 // the strip shows who is waiting, who is in the air and who has fallen
 let stripSig='',left=0;const rolling=new Map;
 function strip(){const q=fire?fire.q:[],sig=(fire?q.length+':'+balls.map(o=>o.k).join():'')+'|'+[...rolling.keys()].join();if(sig===stripSig)return;if(fire&&q.length&&q.length<left)sfx.load();left=q.length;stripSig=sig;const air=new Set(balls.map(o=>o.k)),w=new Set(q.map(o=>o.k));
- $('#bank').querySelectorAll('.orb').forEach((e,i)=>{const gone=rolling.has(i)||fire&&!w.has(i)&&air.has(i),lost=fire&&!gone&&!w.has(i)&&!homed.has(i);e.classList.toggle('out',!!gone);e.classList.toggle('back',!!lost);e.style.transitionDelay=fire||homed.has(i)?'0s':i*28+'ms'})}
+ $('#bank').querySelectorAll('.orb').forEach((e,i)=>{const gone=rolling.has(i)||fire&&!w.has(i)&&air.has(i)&&!homed.has(i),lost=fire&&!gone&&!w.has(i)&&!homed.has(i);e.classList.toggle('out',!!gone);e.classList.toggle('back',!!lost);e.style.transitionDelay=fire||homed.has(i)?'0s':i*28+'ms'})}
 // a ball that drops off the board rolls along the floor and back into its own place in the rack, like a pinball going home
 const homed=new Set;
-function rollHome(o){const slot=$('#bank').children[o.k];if(!slot||rolling.has(o.k)||homed.has(o.k)||balls.some(q=>q!==o&&!q.dead&&q.k===o.k))return;
+function rollHome(o){const slot=$('#bank').children[o.k];if(!slot||rolling.has(o.k)||homed.has(o.k)||balls.some(q=>q!==o&&!q.dead&&!q.kid&&q.k===o.k))return;
  const back=()=>{rolling.delete(o.k);homed.add(o.k);strip()};if(calm.matches||!slot.offsetWidth)return back();
  const c=cv.getBoundingClientRect(),z=slot.getBoundingClientRect(),d=slot.offsetWidth,p=boardPt(o.x,o.y),r=o.r*S,tx=z.left+z.width/2,ty=z.top+z.height/2,floor=c.bottom-r-1,side=tx>c.right?1:tx<c.left?-1:0,ex=side>0?c.right-r:c.left+r;
  const pts=[],put=(x,y)=>pts.push([x,y]),bend=([ax,ay],[bx,by],n)=>{const[sx,sy]=pts.at(-1);for(let k=1;k<=n;k++){const t=k/n,u=1-t;put(u*u*sx+2*u*t*ax+t*t*bx,u*u*sy+2*u*t*ay+t*t*by)}};
@@ -845,7 +842,16 @@ function setPhase(p){rouse();if(fast){phase=p;return}
  if(scr){heat=0;tint();$('#slab').classList.remove('on');$('#intro').classList.remove('on');SCREEN[p]();if(pull2){const q=$('#board').style;q.position='fixed';for(const k of['left','top','width','height'])q[k]=was[k]+'px';dropIn()}}
  if(p==='title')title();
  if(p==='play'||p==='title')lay();if(p==='over'){requestAnimationFrame(()=>requestAnimationFrame(()=>{$('#bar').style.transition='';hud()}))}else hud()}
-const edge=e=>{const low=e.closest('#screen')?96:30;e.style.setProperty('--t',Math.min(26,e.scrollTop)+'px');e.style.setProperty('--b',Math.min(low,Math.max(0,e.scrollHeight-e.clientHeight-e.scrollTop))+'px')},edges=()=>document.querySelectorAll('.scroll').forEach(edge);
+// anything that scrolls says so. The cut edge fades, a thin bar shows how much there is, and an arrow sits at the bottom until you've moved
+const edge=e=>{const P=e.parentElement;if(!P||!e.clientHeight)return;const home=P.id==='screen',left=Math.max(0,e.scrollHeight-e.clientHeight-e.scrollTop),on=e.scrollHeight-e.clientHeight>12&&!e.classList.contains('fits'),acts=home&&P.querySelector('#acts'),low=acts?.offsetHeight?Math.max(0,e.offsetTop+e.clientHeight-acts.offsetTop):0;
+ e.style.setProperty('--t',Math.min(26,e.scrollTop)+'px');e.style.setProperty('--b',Math.min(home?96:60,left)+'px');
+ if(!e._ro){e._ro=1;e._y0=e.scrollTop;cues.observe(e)}
+ let bar=P.querySelector(':scope>.sbar'),more=P.querySelector(':scope>.sdown');if(!on){bar?.remove();more?.remove();return}
+ if(!bar){P.insertAdjacentHTML('beforeend',`<i class="sbar" aria-hidden="true"></i><button class="sdown glass" data-a="more" aria-label="Scroll down">${ico('chevron-right')}</button>`);bar=P.querySelector(':scope>.sbar');more=P.querySelector(':scope>.sdown')}
+ const top=e.offsetTop+(home?4:20),h=e.offsetTop+e.clientHeight-low-(home?8:20)-top,z=Math.max(32,h*e.clientHeight/e.scrollHeight),f=clamp(e.scrollTop/(e.scrollHeight-e.clientHeight),0,1);
+ bar.style.cssText=`left:${e.offsetLeft+e.offsetWidth-(home?0:7)}px;top:${top}px;height:${z}px;transform:translateY(${(h-z)*f}px)`;
+ more.style.top=e.offsetTop+e.clientHeight-low-46+'px';more.style.left=e.offsetLeft+e.offsetWidth/2-18+'px';more.classList.toggle('gone',Math.abs(e.scrollTop-e._y0)>16||left<40)},edges=()=>document.querySelectorAll('.scroll').forEach(edge);
+const cues=new ResizeObserver(l=>l.forEach(q=>q.target.isConnected?edge(q.target):cues.unobserve(q.target)));{const o=new MutationObserver(edges);for(const k of['#screen','#panel'])o.observe($(k),{childList:true})}
 addEventListener('scroll',e=>e.target.classList?.contains('scroll')&&edge(e.target),true);addEventListener('resize',()=>requestAnimationFrame(edges));
 const screen=(h,again)=>{const e=$('#screen'),y=again?e.querySelector('.scroll')?.scrollTop:0;e.innerHTML=h;const s=e.querySelector('.scroll');if(again)s.scrollTop=y;else s.classList.add('enter');edge(s)};
 const tone=k=>'r'+TENANT[k].r; // these three colors mean rarity and nothing else
@@ -859,7 +865,7 @@ const upg=()=>run.perkOffer?{t:'perk',k:run.perkOffer,sold:run.perkSold===run.pe
 const card=(g,l)=>{const o=good(g);return`<div class="card g2 ${g.sold?'gone':''}"><button class="tell" data-a="tell" data-l="${l}" aria-label="About ${o.n}"><span class="ico g2 ${o.c}">${ico(o.i)}</span><b>${o.n}</b><p>${o.d}</p></button>${g.sold?'<em>Sold</em>':`<button class="get num" data-a="buy" data-l="${l}" ${run.money<o.p?'aria-disabled="true"':''} aria-label="Buy ${o.n} for $${o.p}">$${o.p}</button>`}</div>`};
 // when the goods are long or there are four of them, the cards drop their descriptions, then the headings go, rather than make you scroll
 function fitShop(){const s=$('#screen .shop'),go=$('#acts .go'),c=s?.querySelector('.cards');if(!c||!go)return;s.classList.remove('tight','tighter','fits');if(!c.offsetHeight)return;
- const top=e=>e.getBoundingClientRect().top,over=()=>c.getBoundingClientRect().bottom-top(s)+s.scrollTop-(top(go)-top($('#screen')));for(const k of['tight','tighter'])if(over()>-6)s.classList.add(k);s.classList.toggle('fits',over()<=0)}
+ const top=e=>e.getBoundingClientRect().top,over=()=>c.getBoundingClientRect().bottom-top(s)+s.scrollTop-(top(go)-top($('#screen')));for(const k of['tight','tighter'])if(over()>-6)s.classList.add(k);s.classList.toggle('fits',over()<=0);edge(s)}
 const extras=()=>run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${sale(upg(),'perk')}</div><p class="ft">Lasts the whole run. A new one arrives each stage.</p>`:'';
 const blindText=i=>{const x=here(i).x;return`${about(i)}${i===2?'. '+bossText():''}${x&&i===run.bi?'. '+TWIST[x].d:''}<br>Score ${fmt(target(run.floor,i))}. Pays ${reward(i)?'$'+reward(i):'nothing'}`};
 const SCREEN={
@@ -880,9 +886,17 @@ const SCREEN={
   setTimeout(()=>{if(phase==='ending'){roll('#eb',run.best,'',1100);confetti()}},380)}};
 function title(){
  $('#hint').classList.add('hide');$('#ver').innerHTML='Version '+VERSION+'. '+NEWS+ico('chevron-right');
- token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;for(let r=0;r<6;r++)fillRow(r);for(const q of b.grid)if(q)q.hp=1+ri(3);botT=.5;
- const sv=store.get('run3',null),r0=sv?.run;$('#title p').textContent=r0?.floor?`${r0.day?'Your daily run':'Your run'} is on stage ${r0.floor}, ${r0.bi<2?'round '+(r0.bi+1):'the boss'}.`:'Pull back. Let go. Let it bounce.';$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<span class="mini"><button class="btn round glass" data-a="coll" aria-label="Collection, rank ${best.rank}"><i class="prog" style="--p:${(x=>(x-needs(best.rank))/(needs(best.rank+1)-needs(best.rank))*100)(xp())}%"></i>${ico('trophy')}</button><button class="btn round glass" data-a="looks" aria-label="Cosmetics">${ico('ph-palette')}</button><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button><button class="btn round glass" data-a="set" aria-label="Settings">${ico('gear')}</button><button class="btn round glass tut" data-a="learn" aria-label="Tutorial">${ico('ph-cap')}<small>Tutorial</small></button></span>`;badgeNew()}
+ token++;run=null;b={grid:Array(COLS*ROWS).fill(null)};pot();heat=0;pops=[];balls=[];fire=null;pull=null;tint();$('#home').innerHTML=homeCard();
+ const sv=store.get('run3',null),r0=sv?.run;$('#title p').textContent=r0?.floor?`${r0.day?'Your daily run':'Your run'} is on stage ${r0.floor}, ${r0.bi<2?'round '+(r0.bi+1):'the boss'}.`:'Pull back. Let go. Let it bounce.';$('#tb').innerHTML=(sv?'<button class="btn go" data-a="cont">Continue</button><button class="btn glass" data-a="pickh">New run</button>':'<button class="btn go" data-a="pickh">Play</button>')+`<span class="mini"><button class="btn round glass" data-a="help" aria-label="How to play">${ico('circle-help')}</button><button class="btn round glass" data-a="set" aria-label="Settings">${ico('gear')}</button><button class="btn round glass tut" data-a="learn" aria-label="Tutorial">${ico('ph-cap')}<small>Tutorial</small></button></span>`;badgeNew()}
 
+// what the title screen shows. Someone new gets a picture, everyone else gets their rank and the places to go
+function homeCard(){if(rookie())return HERO;const d=today(),n=best.day?.d===d?best.day.n:0,st=streak(),L=Object.values(LOOK).reduce((s,o)=>s+Object.keys(o.l).length,0),
+  go=(a,i,c,t,p)=>`<button class="row" data-a="${a}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${t}</b><p>${p}</p></div><em>${ico('chevron-right')}</em></button>`;
+ return`<div class="list g2">${rankCard()}${go('day','calendar','tn','Daily run',(n?`Best today ${n} ${n===1?'round':'rounds'}`:'Not played today')+(st>1?`, ${st} days in a row`:''))}${go('coll','trophy','tn','Collection',`${best.goals.length} of ${Object.keys(GOAL).length} goals, ${best.seen.length} of ${Object.keys(TENANT).length} perks`)}${go('looks','ph-palette','tn','Cosmetics',`${looksN()} of ${L} unlocked`)}</div>`}
+const HERO=(()=>{const q=(x,y,w,c)=>`<rect x="${x}" y="${y}" width="${w}" height="78" rx="31" fill="${c}"/><rect x="${x+1}" y="${y+1}" width="${w-2}" height="76" rx="30" fill="none" stroke="url(#hE)" stroke-width="2"/>`;
+ return`<svg class="hero0" viewBox="68 80 376 388" aria-hidden="true"><defs><linearGradient id="hE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-opacity=".16"/></linearGradient><radialGradient id="hB" cx=".42" cy=".34" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1f0ec"/><stop offset="1" stop-color="#c4c3bf"/></radialGradient><linearGradient id="hT" gradientUnits="userSpaceOnUse" x1="108" y1="460" x2="308" y2="326"><stop offset="0" stop-color="#b3d7b5" stop-opacity="0"/><stop offset="1" stop-color="#b3d7b5" stop-opacity=".7"/></linearGradient></defs>${q(76,88,204,COL[3].c)}${q(296,88,140,COL[1].c)}${q(76,182,140,COL[0].c)}${q(232,182,204,COL[2].c)}<path d="M108 460L282.4 287.8L333.6 364.2Z" fill="url(#hT)"/><circle cx="308" cy="326" r="46" fill="url(#hB)"/></svg>`})();
+// the daily run, asked about first because it takes the place of a saved run
+function dayPop(){const d=today(),n=best.day?.d===d?best.day.n:0,st=streak(),s=store.get('run3',null)?.run,mine=s?.day===d;open(`<h3>Daily run</h3><p class="lead">${HOUSE[dayHouse(d)].n} today, with the same walls and shops for everyone.${n?` Your best is ${n} of 24 rounds.`:''}${st>1?` ${st} days in a row.`:''}${mine?' You have one going.':s?' Starting it replaces the run you saved.':''}</p>${bts(mine?'<button class="btn" data-a="new" data-k="daily">Start over</button><button class="btn go" data-a="cont">Continue</button>':'<button class="btn" data-a="close">Cancel</button><button class="btn go" data-a="new" data-k="daily">Start</button>')}`)}
 const rookie=()=>!best.volley&&!best.life.n&&!best.floor;
 /* pop-up panels */
 let back=null,popLock=false;
@@ -964,7 +978,7 @@ function preview(over={}){const c=$('#show');if(!c)return;const id=++showing,z=c
 function mix(){for(const w in LOOK){const l=Object.keys(LOOK[w].l).filter(k=>has2(w,k)&&k!==wear[w]);if(l.length)best.look={...best.look,[w]:pick(l)}}store.set('best',best);dress();wornNow()}
 const wornNow=()=>{document.querySelectorAll('.cell.look').forEach(q=>{const y=worn(q.dataset.w,q.dataset.k);q.classList.toggle('on',y);q.setAttribute('aria-pressed',y)});if(calm.matches)preview()};
 function putOn(w,k){best.look={...best.look,[w]:k};store.set('best',best);dress()}
-const badgeNew=()=>{const dot=(a,y)=>$(`#title [data-a=${a}]`)?.classList.toggle('new',y);dot('looks',store.get('saw',0)<looksN());dot('coll',store.get('sawp',0)<perksN())};
+const badgeNew=()=>{const dot=(a,y)=>$(`#home [data-a=${a}]`)?.classList.toggle('new',y);dot('looks',store.get('saw',0)<looksN());dot('coll',store.get('sawp',0)<perksN())};
 function collPop(){store.set('sawp',perksN());badgeNew();const ks=Object.keys(TENANT),got=k=>best.seen.includes(k);
  open(`<h3>Collection</h3>${tabs('coll')}<p class="lead">${best.seen.length} of ${ks.length} perks found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest stage beaten '+best.floor:'No stage beaten yet'}.</p><div class="scroll shelf">${['Common','Uncommon','Rare'].map((n,r)=>{const l=ks.filter(k=>TENANT[k].r===r).sort((a,z)=>got(z)-got(a)||yours(z)-yours(a)||(TENANT[a].rk||99)-(TENANT[z].rk||99));return`<p class="hd"><span><i class="rar r${r}"></i>${n}</span><em class="num">${l.filter(got).length} of ${l.length}</em></p><div class="cells">${l.map(k=>got(k)?`<button class="cell" data-a="peek" data-k="${k}"><span class="ico g2 ${tone(k)}">${ico(TENANT[k].i)}</span><small>${TENANT[k].n}</small></button>`:!yours(k)?`<button class="cell" data-a="hint" data-k="${k}" aria-label="Locked perk"><span class="ico g2 none">${ico('lock')}</span><small>${TENANT[k].rk?'Rank '+TENANT[k].rk:'Goal'}</small></button>`:`<div class="cell" role="img" aria-label="Not found yet"><span class="ico g2 none">${ico(TENANT[k].i)}</span></div>`).join('')}</div>`}).join('')}</div>`)}
 function peekPop(k){const o=TENANT[k];open(`<div class="who"><span class="ico g2 ${tone(k)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} perk, $${o.$}</p></div></div><p class="lead">${o.d}${yours(k)?'':`. ${how(o)}`}</p>${bts('<button class="btn" data-a="close">Done</button>')}`);back=collPop}
@@ -1011,7 +1025,7 @@ function confetti(){if(calm.matches)return;const w=innerWidth,h=innerHeight;
 const goSelect=()=>{b=null;setPhase('select');save()};
 const lookup=l=>l==='perk'?{t:'perk',k:run.perkOffer}:l.startsWith('it')?run.shop.it[l[2]]:run.shop.packs[l[2]];
 const ACT={
- new(e){back=null;if($('#pop').classList.contains('on'))close();token++;log(run&&run.phase!=='over'?run:store.get('run3',null)?.run);newRun(e.dataset.k,+e.dataset.l||1)},level(e){levelPop(e.dataset.k)},pickh(){if(rookie()&&!store.get('run3',null)){if(store.get('learned',0)){token++;makeRun();startRound()}else learn()}else housePop()},learn(){learn()},learned(){learned()},coll(e){const again=e.closest('.seg');collPop();if(again)$('#panel').classList.remove('form')},goals(){goalPop();$('#panel').classList.remove('form')},looks(){lookPop()},mix(){mix()},ranks(){rankPop()},shut(e){kept=e.closest('.scroll').scrollTop;shutPop(e.dataset.w,e.dataset.k)},wear(e){const{w,k}=e.dataset;putOn(w,k);if(e.classList.contains('cell'))wornNow();else{e.outerHTML=`<em aria-label="On">${ico('check')}</em>`}},rec(){recPop();$('#panel').classList.remove('form')},share(e){share(e)},peek(e){peekPop(e.dataset.k)},hint(e){const o=TENANT[e.dataset.k];open(`<div class="who"><span class="ico g2 ${tone(e.dataset.k)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>Locked perk</p></div></div><p class="lead">${o.d}.</p><p class="lead">${how(o)}</p>${bts('<button class="btn" data-a="close">Done</button>')}`);back=collPop},
+ new(e){back=null;if($('#pop').classList.contains('on'))close();token++;log(run&&run.phase!=='over'?run:store.get('run3',null)?.run);newRun(e.dataset.k,+e.dataset.l||1)},level(e){levelPop(e.dataset.k)},pickh(){if(rookie()&&!store.get('run3',null)){if(store.get('learned',0)){token++;makeRun();startRound()}else learn()}else housePop()},learn(){learn()},learned(){learned()},coll(e){const again=e.closest('.seg');collPop();if(again)$('#panel').classList.remove('form')},goals(){goalPop();$('#panel').classList.remove('form')},looks(){lookPop()},mix(){mix()},ranks(){rankPop()},day(){dayPop()},more(e){const s=e.parentElement.querySelector('.scroll');s.scrollBy({top:s.clientHeight*.7,behavior:calm.matches?'auto':'smooth'})},shut(e){kept=e.closest('.scroll').scrollTop;shutPop(e.dataset.w,e.dataset.k)},wear(e){const{w,k}=e.dataset;putOn(w,k);if(e.classList.contains('cell'))wornNow();else{e.outerHTML=`<em aria-label="On">${ico('check')}</em>`}},rec(){recPop();$('#panel').classList.remove('form')},share(e){share(e)},peek(e){peekPop(e.dataset.k)},hint(e){const o=TENANT[e.dataset.k];open(`<div class="who"><span class="ico g2 ${tone(e.dataset.k)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>Locked perk</p></div></div><p class="lead">${o.d}.</p><p class="lead">${how(o)}</p>${bts('<button class="btn" data-a="close">Done</button>')}`);back=collPop},
  cont(){const s=store.get('run3',null);s?load(s):housePop()},
  home(){save();back=null;$('#pop').className='';paused=false;setPhase('title')},
  menu(){if(phase==='score')rush=pauseNext=true;else menuPop()},close(){if(popLock&&event?.target?.id==='scrim')return;if(run?.pack&&popLock){delete run.pack;save()}close()},
