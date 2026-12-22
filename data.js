@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.6',NEWS='Harder, with softer colors'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='1.7',NEWS='Move your save, truer aim line'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, dustier and closer in lightness
 const COL=[{n:'Green',c:'#b0d4b1',ink:'#10200f'},{n:'Yellow',c:'#b5ab6e',ink:'#1c1703'},{n:'Orange',c:'#ba814f',ink:'#241203'},{n:'Red',c:'#b05a56',ink:'#fff'}];
 // special bricks that turn up in the wall
@@ -47,7 +47,7 @@ const TENANT={
  mitt:{n:'Extra damage',i:'cube',r:1,$:7,d:'Every ball does +1 damage'},
  last:{n:'Last shot',i:'hourglass',r:1,$:6,d:'×3 Mult on your last shot',land:x=>x.last&&{x:3}},
  open:{n:'First brick',i:'play',r:0,$:4,d:'The first brick of a shot gives +60 Points',brick:(c,x)=>x.n===1&&{p:60}},
- party:{n:'Perk bonus',i:'circles-three',r:0,$:4,d:'+2 Mult for each perk you have',land:x=>({m:2*x.nt})},
+ party:{n:'Perk bonus',i:'squares-four',r:0,$:4,d:'+2 Mult for each perk you have',land:x=>({m:2*x.nt})},
  wreck:{n:'Brick counter',i:'spiral',r:1,$:6,d:'Gains +1 Point for every 2 bricks you break',v0:0,st:t=>`Now +${Math.floor(t.v/2)} Points`,land:(x,t)=>t.v>1&&{p:Math.floor(t.v/2)}},
  save:{n:'Savings',i:'battery-full',r:0,$:5,d:'+2 Points for each $1 you hold',land:x=>x.money>0&&{p:2*x.money}},
  copy:{n:'Copy',i:'flip-horizontal',r:2,$:9,d:'Copies the scoring of the next perk'},
@@ -57,7 +57,7 @@ const TENANT={
 const BOSS={
  fog:{n:'Hidden bricks',d:'You can’t see a brick’s color or health'},
  dark:{n:'No aim line',d:'You can’t see where you’re aiming'},
- gale:{n:'Wind',d:'Every shot bends to one side'},
+ gale:{n:'Wind',d:'The wind keeps changing and bends your shots'},
  miser:{n:'Fewer shots',d:'One fewer shot'},
  iron:{n:'Tough bricks',d:'Bricks have 50% more health'},
  press:{n:'Fast wall',d:'The wall drops two rows a shot'},
@@ -71,7 +71,7 @@ const PERK={
  int:{n:'More interest',i:'trending-up',d:'Interest pays up to $10 instead of $5'},
  roll:{n:'Cheaper rerolls',i:'dices',d:'Rerolls cost $2 less'}};
 const PACK={
- tenant:{n:'Perk pack',i:'planet',$:6,d:'Choose 1 of 2 perks'},
+ tenant:{n:'Perk pack',i:'gift',$:6,d:'Choose 1 of 2 perks'},
  plan:{n:'Color pack',i:'sliders',$:4,d:'Choose 1 of 2 color upgrades'},
  ball:{n:'Ball pack',i:'circles-three',$:5,d:'Choose 1 of 3 balls to add'},
  gym:{n:'Damage pack',i:'cube',$:4,d:'Choose one of your balls to do +2 damage for good'}};

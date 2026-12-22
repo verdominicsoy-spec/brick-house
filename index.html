@@ -68,7 +68,7 @@ canvas{position:absolute;display:block}
 #ring{width:54px;height:54px;position:relative;display:grid;place-items:center}
 #ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 #ring circle{fill:none;stroke-width:11;stroke:var(--accent);stroke-linecap:round;stroke-dasharray:1 2;transition:stroke-dashoffset .5s var(--ease),opacity .2s}
-#ring .bed{opacity:.2;stroke-dasharray:none}#proj{opacity:.5}
+#ring.done circle{stroke:var(--blue)}#ring .bed{opacity:.2;stroke-dasharray:none}#proj{opacity:.5}
 #pct{font:700 13px/1 var(--round);letter-spacing:-.02em}#pct svg{position:static;transform:none;width:1.5em;height:1.5em}
 #ring.full{animation:full .8s var(--spring)}@keyframes full{30%{transform:scale(1.18)}}
 #pts{font-size:27px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
@@ -86,9 +86,9 @@ canvas{position:absolute;display:block}
 .r0{--a:#b6dbb8;--z:#a0c4a2}.r1{--a:#bbb174;--z:#a59b5f}.r2{--a:#b6605b;--z:#9f4c48}
 .tg{--a:#b6c896;--z:#a0b281}.tp{--a:#be7354;--z:#a75e40}.ti{--a:#c0975c;--z:#a98247}.tn{--a:#3c3c43;--z:#2a2a30}
 .k0{--a:#b6dbb8;--z:#a0c4a2}.k1{--a:#bbb174;--z:#a59b5f}.k2{--a:#c08755;--z:#aa7240}.k3{--a:#b6605b;--z:#9f4c48}
-.ico.k0,.ico.k1,.ico.k2,.ico.r0,.ico.r1,.ico.tg,.ico.ti,.jk.r0>svg,.jk.r1>svg{color:#15150f}
+.ico.k0,.ico.k1,.ico.k2,.ico.r0,.ico.r1,.ico.tg,.ico.ti,.jk.r0>svg,.jk.r1>svg,.jk.k0>svg,.jk.k1>svg,.jk.k2>svg{color:#15150f}
 .ico{width:46px;height:46px;--r:12px;display:grid;place-items:center;font-size:26px;flex:none}
-#ten{display:flex;gap:10px;justify-content:center}
+#ten{display:flex;gap:10px;justify-content:space-between}
 .jk{flex:0 1 50px;aspect-ratio:1;--r:13px;display:grid;place-items:center;font-size:27px;position:relative;transition:transform .25s var(--spring)}
 button.jk:active{transform:scale(.93)}
 .jk.none{background:var(--card)}.jk.wait{opacity:0}
@@ -97,6 +97,11 @@ button.jk:active{transform:scale(.93)}
 .bdg{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;font:700 13px/22px var(--round);text-align:center;color:#fff;background:#6a6a72;z-index:3}
 .bdg.chips{background:#3a5a3c}.bdg.mult{background:#8c4d24}
 .dimrow{opacity:.5}
+#panel .shelf{padding:0 14px 16px}.shelf .hd{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;padding:16px 2px 10px}.shelf .hd em{font-style:normal;font-weight:400;font-size:15px;color:var(--dim)}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:14px 6px}.cell{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:transform .25s var(--spring)}button.cell:active{transform:scale(.95)}
+.cell .ico{width:56px;height:56px;--r:14px;font-size:31px}.cell .none{background:rgba(255,255,255,.06);color:rgba(235,235,245,.28);font-size:22px}.cell small{font-size:12px;line-height:1.2;color:rgba(235,235,245,.8);text-wrap:balance}
+.extra{margin-top:12px}.ended #top [data-a=menu]{display:none!important}.near{background:var(--card);--r:26px;padding:16px 18px 18px;margin-bottom:12px}.near div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.near b{font-size:20px;letter-spacing:-.015em}.near span{color:var(--dim);font-size:15px}
+.near i{display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.1);margin-top:12px;overflow:hidden}.near i::after{content:"";display:block;height:100%;border-radius:5px;width:var(--p);min-width:10px;background:var(--blue);animation:fill .9s .25s var(--ease) both}@keyframes fill{0%{width:0}}
 
 /* things in transit */
 #fx{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
@@ -169,7 +174,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #title h1{font-family:var(--round);font-size:clamp(48px,13vw,66px);letter-spacing:-.03em;line-height:.95;font-weight:800}
 #title p{font-size:19px;color:rgba(235,235,245,.74);text-wrap:balance}
 #title .bt{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
-#title .bt .btn{flex:1 1 130px;max-width:240px}
+#title .bt .btn{flex:1 1 110px;max-width:240px;padding:0 10px}
 #title .btn.round{flex:none;padding:0;width:50px;height:50px;font-size:22px}
 
 /* sheets */
@@ -190,6 +195,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #panel .lead+.scroll{margin-top:0}
 #panel .strip{margin:0 4px 14px}
 .who{display:flex;align-items:center;gap:14px;margin:0 52px 14px 2px}#panel .who h3{margin:0}.who .ico{width:64px;height:64px;--r:16px;font-size:36px}.who p{font-size:15px;color:var(--dim)}
+#code{display:block;width:100%;border:0;border-radius:16px;padding:12px 16px;background:var(--fill);color:#fff;font:16px/1.35 ui-monospace,Menlo,monospace;resize:none;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 #panel .bts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}#panel .bts+.bts{margin-top:10px}
 #panel .bts .btn{flex:1 0 auto;max-width:100%;padding:0 12px}
 .sw{width:64px;height:28px;border-radius:14px;background:var(--fill);position:relative;transition:background .25s;flex:none}
@@ -326,7 +332,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <symbol id="i-lock" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z"/></symbol>
 <symbol id="i-gear" viewBox="0 0 256 256"><path d="M216,130.16q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></symbol>
 <symbol id="i-vibrate" viewBox="0 0 256 256"><path d="M184,56V200a24,24,0,0,1-24,24H96a24,24,0,0,1-24-24V56A24,24,0,0,1,96,32h64A24,24,0,0,1,184,56Zm24,24a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,208,80Zm32,16a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,240,96ZM48,80a8,8,0,0,0-8,8v80a8,8,0,0,0,16,0V88A8,8,0,0,0,48,80ZM16,96a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V104A8,8,0,0,0,16,96Z"/></symbol>
-<symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z"/></symbol>
+<symbol id="i-swap" viewBox="0 0 256 256"><path d="M42.34,85.66a8,8,0,0,1,0-11.32l32-32A8,8,0,0,1,88,48V72H208a8,8,0,0,1,0,16H88v24a8,8,0,0,1-13.66,5.66Zm171.32,84.68-32-32A8,8,0,0,0,168,144v24H48a8,8,0,0,0,0,16H168v24a8,8,0,0,0,13.66,5.66l32-32A8,8,0,0,0,213.66,170.34Z"/></symbol><symbol id="i-clipboard" viewBox="0 0 256 256"><path d="M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Z"/></symbol><symbol id="i-gift" viewBox="0 0 256 256"><path d="M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16h60a4,4,0,0,0,4-4V120H40V88h80v32h16V88h80v32H136v92a4,4,0,0,0,4,4h60a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM84.51,59a13.69,13.69,0,0,1-4.5-10A16.62,16.62,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92C109.71,70.39,94,67.43,84.51,59Zm87,0c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08,13.69,13.69,0,0,1,171.49,59Z"/></symbol><symbol id="i-squares-four" viewBox="0 0 256 256"><path d="M120,56v48a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40h48A16,16,0,0,1,120,56Zm80-16H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z"/></symbol><symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 256 256"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 256 256"><path d="M20,128A76.08,76.08,0,0,1,96,52h99l-3.52-3.51a12,12,0,1,1,17-17l24,24a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L195,76H96a52.06,52.06,0,0,0-52,52,12,12,0,0,1-24,0Zm204-12a12,12,0,0,0-12,12,52.06,52.06,0,0,1-52,52H61l3.52-3.51a12,12,0,1,0-17-17l-24,24a12,12,0,0,0,0,17l24,24a12,12,0,1,0,17-17L61,204h99a76.08,76.08,0,0,0,76-76A12,12,0,0,0,224,116Z"/></symbol>
@@ -364,11 +370,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=29e1a52d9f"></script>
-<script src="game.js?v=29e1a52d9f"></script>
+<script src="data.js?v=cb02131209"></script>
+<script src="game.js?v=cb02131209"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='29e1a52d9f';let due=false;
+(()=>{const V='cb02131209';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
