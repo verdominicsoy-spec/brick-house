@@ -1,4 +1,4 @@
-// Carom: state, physics, scoring, drawing and screens.
+// Break It Down: state, physics, scoring, drawing and screens.
 {
 const $=s=>document.querySelector(s), B=document.body, rnd=Math.random, ri=n=>Math.floor(rnd()*n), pick=a=>a[ri(a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), clone=o=>JSON.parse(JSON.stringify(o));
@@ -292,8 +292,10 @@ function draw(dt){
  else if(snap){snap.t+=dt;const f=calm.matches?0:Math.exp(-snap.t*8)*Math.cos(snap.t*26);bx=LX+snap.x*f;by=LY+snap.y*f;if(snap.t>.7)snap=null}
  const nx=phase==='score'?null:fire?fire.q[0]:!balls.length?(run?run.flock[0]:{t:'plain'}):null;
  goo(LX,LY,19,bx,by,rr+6.5,z);if(nx)orb(bx,by,rr,nx.t);
+ if(slow>0){const v=g.createRadialGradient(W/2,H*.42,W*.2,W/2,H*.42,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');g.globalAlpha=slow;g.fillStyle=v;g.fillRect(0,0,W,H);
+  for(const o of balls){const l=g.createRadialGradient(o.x,o.y,o.r*.6,o.x,o.y,o.r*4.2);l.addColorStop(0,'rgba(255,255,255,.2)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.arc(o.x,o.y,o.r*4.2,0,7);g.fill()}g.globalAlpha=1}
  for(const o of balls){ // the smear is the ball's real path over the last few frames
-  o.tr.push(o.x,o.y);if(o.tr.length>14)o.tr.splice(0,2);
+  o.tr.push(o.x,o.y);{const max=14+Math.round(slow*17)*2;while(o.tr.length>max)o.tr.splice(0,2)}
   if(!calm.matches){g.strokeStyle=o.t==='plain'?acc:BALL[o.t].c;g.lineCap='round';for(let k=2;k<o.tr.length;k+=2){g.globalAlpha=k/o.tr.length*.4;g.lineWidth=o.r*1.7*(k/o.tr.length);g.beginPath();g.moveTo(o.tr[k-2],o.tr[k-1]);g.lineTo(o.tr[k],o.tr[k+1]);g.stroke()}g.globalAlpha=1}
   orb(o.x,o.y,o.r,o.gone>5?'plain':o.t)}
  g2(g,.4,.4,W-.8,H-.8,20);g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=.8;g.stroke();
@@ -311,34 +313,39 @@ function goo(ax,ay,ar,bx,by,br,z){
 function orb(x,y,r,t){const l=g.createRadialGradient(x-r*.3,y-r*.42,r*.1,x,y,r*1.05);l.addColorStop(0,'#fff');l.addColorStop(.5,BALL[t].c);l.addColorStop(.72,BALL[t].c);l.addColorStop(1,t==='plain'?'#b9bcc6':'rgba(0,0,0,.45)');
  g.globalAlpha=t==='ghost'?.78:1;if(t!=='plain'){g.fillStyle=BALL[t].c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.fillStyle=l;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1;}
 let last=0;
+// hold the screen during a shot and time drags: the balls, sparks, sounds and taps all stretch together
+let hold=null,slow=0;const aloft=()=>phase==='play'&&!paused&&!!(fire||balls.length),warp=()=>1-.72*slow,sag=()=>phase==='play'?slow:0;
+function slowly(raw){const to=hold&&aloft()?1:0,was=slow;if(slow===to)return;slow=to?Math.min(1,slow+raw/.2):Math.max(0,slow-raw/.32);if(to&&!was)sfx.sink();if(!to&&was===1&&phase==='play')sfx.rise();
+ $('#app').classList.toggle('slow',to===1);if(desk){const t=ac.currentTime;desk.top.frequency.setTargetAtTime(4200-2900*slow,t,.05);desk.wet.gain.setTargetAtTime(.16+.3*slow,t,.05);desk.low.gain.setTargetAtTime(4+4*slow,t,.05)}}
+const letUp=()=>{hold=null};
 function frame(t){
- requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;
+ requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;slowly(raw);
  const live=phase==='play'&&!paused||phase==='title';if(!(live||phase==='score')||!bgc||document.hidden)return;
  heat=phase==='score'?heat:Math.max(phase==='play'&&b.hits?hot01():0,heat-raw*.45);tint();
  if(live){ease=Math.min(1,ease+raw/.5);
   if(phase==='title'&&!fire&&!balls.length&&(botT-=raw)<0){botT=.7;b.n=b.hits=0;fire={a:botShot(),t:0,q:['plain','split','rubber','ghost','seek','heavy'].map(t=>({t}))};fly=0}
-  step(raw*ease);
+  step(raw*ease*warp());
   if(dirty){dirty=false;if(phase==='play')calc()}
   if(phase==='play')strip();
   if(wantPlay){wantPlay=false;if(phase==='title'){descend(1);for(const q of b.grid)if(q)q.hp=Math.min(q.hp,3)}else if(phase==='play')cashIn()}}
- draw(raw)}
+ draw(raw*warp())}
 
 /* ---------- sound ---------- */
-let ac=null,bus=null,hiss=null;
+let ac=null,bus=null,hiss=null,desk=null;
 function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
   // everything runs through a warm desk: a little body added, the fizz taken off, and a small wooden room
   const c=ac.createDynamicsCompressor(),low=ac.createBiquadFilter(),top=ac.createBiquadFilter(),wet=ac.createGain(),rev=ac.createConvolver(),n=Math.round(ac.sampleRate*.2),ir=ac.createBuffer(2,n,ac.sampleRate);
   for(let k=0;k<2;k++){const d=ir.getChannelData(k);let y=0;for(let i=0;i<n;i++){y+=((rnd()*2-1)-y)*.22;d[i]=y*Math.pow(1-i/n,3)*2}}
   c.threshold.value=-18;c.ratio.value=8;c.attack.value=.002;c.release.value=.12;
   low.type='peaking';low.frequency.value=230;low.Q.value=.8;low.gain.value=4;top.type='lowpass';top.frequency.value=4200;top.Q.value=.5;
-  rev.buffer=ir;wet.gain.value=.16;bus=ac.createGain();bus.connect(low).connect(top);top.connect(c);top.connect(rev);rev.connect(wet).connect(c);{const out=ac.createGain();out.gain.value=.72;c.connect(out).connect(ac.destination)}
+  desk={low,top,wet};rev.buffer=ir;wet.gain.value=.16;bus=ac.createGain();bus.connect(low).connect(top);top.connect(c);top.connect(rev);rev.connect(wet).connect(c);{const out=ac.createGain();out.gain.value=.72;c.connect(out).connect(ac.destination)}
   hiss=ac.createBuffer(1,Math.round(ac.sampleRate*.4),ac.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=rnd()*2-1}
  if(ac.state!=='running')ac.resume().catch(()=>{})}
 const quiet=()=>fast||!opt.sound||!ac;
 const env=(v,d,at,a=.0015)=>{const q=ac.createGain(),t=ac.currentTime+at;q.gain.setValueAtTime(.0001,t);q.gain.exponentialRampToValueAtTime(v,t+a);q.gain.exponentialRampToValueAtTime(.0001,t+d);q.connect(bus);return[q,t]};
 // one ringing part, sliding from f to f2 in the first moments
-const hum=(f,d,v,at=0,f2,slide=d,a)=>{if(quiet())return;const o=ac.createOscillator(),[q,t]=env(v,d,at,a);o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+slide);o.connect(q);o.start(t);o.stop(t+d+.02)};
-const air=(f,d,v,f2,w=1.2,at=0,type='bandpass',a)=>{if(quiet())return;const o=ac.createBufferSource(),p=ac.createBiquadFilter(),[q,t]=env(v,d,at,a);o.buffer=hiss;p.type=type;p.Q.value=w;p.frequency.setValueAtTime(f,t);if(f2)p.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(p).connect(q);o.start(t,rnd()*.05);o.stop(t+d+.02)};
+const hum=(f,d,v,at=0,f2,slide=d,a)=>{if(quiet())return;const z=sag(),k=1-.42*z,l=1+.9*z;f*=k;d*=l;at*=l;slide*=l;if(f2)f2*=k;const o=ac.createOscillator(),[q,t]=env(v,d,at,a);o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+slide);o.connect(q);o.start(t);o.stop(t+d+.02)};
+const air=(f,d,v,f2,w=1.2,at=0,type='bandpass',a)=>{if(quiet())return;const z=sag(),k=1-.42*z,l=1+.9*z;f*=k;d=Math.min(.36,d*l);at*=l;if(f2)f2*=k;const o=ac.createBufferSource(),p=ac.createBiquadFilter(),[q,t]=env(v,d,at,a);o.buffer=hiss;p.type=type;p.Q.value=w;p.frequency.setValueAtTime(f,t);if(f2)p.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(p).connect(q);o.start(t,rnd()*.05);o.stop(t+d+.02)};
 // the thock: a deep body that drops into place, a hollow knock above it and a dull contact, never quite the same twice
 const thock=(f=210,v=.4,at=0,d=.115)=>{f*=.98+rnd()*.04;v*=.9+rnd()*.2;hum(f*1.75,d,v,at,f,.016);hum(f*2.71,d*.42,v*.3,at);air(f*3.4,.028,v*.75,null,2.2,at);air(1500,.007,v*.5,null,.6,at,'lowpass',.0008)};
 // a struck wooden bar, for anything with a tune
@@ -360,6 +367,8 @@ const degree=n=>n<6?n:[3,1,4,2,5,2,3,0][(n-6)%8], ease2=n=>Math.max(.6,1-n*.02);
 const on=(f,k)=>(...a)=>{if(phase!=='title'){f(...a);if(k)feel(k,a[0])}};
 const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175,220][Math.floor(n/2)%4],.3*ease2(n/3),0,.085)},'hit'),
  brk:on(n=>{thock(138,.34,0,.1);bar(196*note(degree(n)),.16*ease2(n),.004,.2)},'brk'),
+ sink:on(()=>{hum(230,.55,.34,0,62,.4,.02);air(1400,.34,.3,180,.8,0,'bandpass',.03)},'sink'),
+ rise:on(()=>{hum(120,.26,.2,0,300,.24,.03);air(420,.2,.24,2600,.8,0,'bandpass',.09)}),
  wall:on(()=>thock(165,.1,0,.055),'wall'),
  fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)},'fling'),
  load:on(()=>thock(240,.2,0,.06)),
@@ -405,16 +414,18 @@ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='Ma
 let grip=null,due=0,beat=null;
 // an iPhone has one strength of tap, so weight comes from rhythm: a hit is one tap, a break lands two or three close together as the
 // streak builds, a bomb rumbles away. [importance, gaps in ms, and the strength where the device has one]
-const FEEL={tick:()=>[0,[0],5],hit:()=>[0,[0],7],wall:()=>[0,[0],3],brk:n=>[1,n<4?[0]:n<10?[0,42]:[0,38,38],n<4?14:12],arm:()=>[1,[0,55],9],fling:()=>[2,[0,40],16],clank:()=>[2,[0,70],12],near:()=>[3,[0,110,55],16],
+const FEEL={tick:()=>[0,[0],5],hit:()=>[0,[0],7],wall:()=>[0,[0],3],brk:n=>[1,n<4?[0]:n<10?[0,42]:[0,38,38],n<4?14:12],arm:()=>[1,[0,55],9],fling:()=>[2,[0,40],16],sink:()=>[2,[0,60],14],clank:()=>[2,[0,70],12],near:()=>[3,[0,110,55],16],
  boom:()=>[3,[0,34,34,36,44,58,80],20],drop:()=>[4,[0,90,90],30],card:()=>[1,[0],9],total:h=>[4,Array.from({length:4+Math.round(h*6)},(v,i,a)=>i?Math.max(34,95-i*11):0),16]};
 let tapped=-99,level=-1;
 const tap1=ms=>{tapped=performance.now();if(ios)grip?.trigger();else try{navigator.vibrate(ms)}catch{}};
-function feel(k,n){if(!opt.haptic||!feels||fast)return;const[p,g,ms]=FEEL[k](n),now=performance.now();
+function feel(k,n){if(!opt.haptic||!feels||fast)return;let[p,g,ms]=FEEL[k](n);const now=performance.now();
+ // in slow motion a break has room to crunch and ring out
+ if(slow>.5){if(k==='brk')g=n<4?[0,46]:[0,40,56,84];else if(k!=='total')g=g.map(v=>v*1.5)}
  // small taps never crowd each other or talk over a bigger one, and a new big one takes over
  if(beat&&p<level||!p&&now-tapped<(k==='wall'?110:64))return;clearTimeout(beat);level=p;let i=0;
  const go=()=>{tap1(ms);i++;if(i<g.length)beat=setTimeout(go,g[i]);else{beat=null;level=-1}},first=34-(now-tapped);if(first>0)beat=setTimeout(go,first);else{beat=1;go()}}
-// feeling the bricks needs a thumb on the board, so say so until it's been done
-let held=store.get('held',0);const teach=()=>{if(ios&&opt.haptic&&held<3)hint('Rest a thumb here to feel it',2200)};
+// slow motion also puts a finger on the board, which is what lets an iPhone tap back. Say so until it's been used
+let held=store.get('held',0);const teach=()=>{if(held<3)hint('Hold for slow motion',2200)};
 const cover=()=>{due=0;document.querySelectorAll(opt.haptic?'button[data-a]':'button[data-k=haptic]').forEach(hapticTrigger)};
 function haptics(){if(!ios)return;if(opt.haptic)grip=grip||hapticDrag($('#board'));else{grip?.destroy();grip=null;document.querySelectorAll('[data-haptic-trigger]').forEach(e=>e.remove())}cover()}
 if(ios)new MutationObserver(()=>{due=due||requestAnimationFrame(cover)}).observe(document.body,{childList:true,subtree:true});
@@ -505,13 +516,13 @@ function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
  open(`<div class="who"><span class="ico g2 r${o.r}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} perk</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
 function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length}</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
 const flip=(k,c,i,n,d)=>`<button class="row" data-a="opt" data-k="${k}" role="switch" aria-checked="${opt[k]}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${n}</b><p>${d}</p></div><i class="sw ${opt[k]?'on':''}"></i></button>`;
-function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Rest a thumb on the board to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
+function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Hold the board during a shot to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
 const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection and best shot will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
 function deckPop(){const m={};run.flock.forEach(o=>{const k=o.t+(o.d||0);(m[k]||(m[k]={o,n:0})).n++});
  open(`<h3>Your balls</h3><p class="lead">${run.flock.length} of them, fired in this order.</p><div class="strip">${run.flock.map(o=>dot(o)).join('')}</div><div class="scroll">${Object.values(m).map(({o,n})=>`<div class="row"><span class="ico g2 tn">${dot({t:o.t})}</span><div><b>${BALL[o.t].n}${n>1?' × '+n:''}</b><p>${BALL[o.t].t}${o.d?'. Upgraded, +'+o.d+' damage':''}</p></div></div>`).join('')}</div>`)}
 function collPop(){const ks=Object.keys(TENANT);open(`<h3>Collection</h3><p class="lead">${best.seen.length} of ${ks.length} perks found. Best shot ${fmt(best.volley)}. ${best.floor?'Highest stage beaten '+best.floor:'No stage beaten yet'}.</p><div class="scroll">${ks.map(k=>{const o=TENANT[k],y=best.seen.includes(k);return row(y?o.i:'lock',y?'r'+o.r:'tn',y?o.n:'Not found yet',y?o.d:['Common','Uncommon','Rare'][o.r]+' perk','',y?'':'dimrow')}).join('')}</div>`)}
 function housePop(){open(`<h3>Choose a mode</h3><div class="scroll">${Object.entries(HOUSE).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'r0':'tn',o.n,y?o.d:`Beat stage ${o.f} to unlock`,y?`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}</div>`)}
-const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. All your balls follow the same line. Slide back up to cancel.'],['layers','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','Split, Bomb and Homing balls have a chance to go off every time they hit a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['planet','Collect perks','Between rounds, buy balls and perks that bend the scoring. They score in order, so add Mult before you multiply it.']].map((r,i)=>row(r[0],['r0','ti','k2','tp','tg'][i],r[1],r[2],'')).join('')}</div>`);
+const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. All your balls follow the same line. Slide back up to cancel.'],['hourglass','Hold for slow motion','Press and hold the board while the balls are moving.'],['layers','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','Split, Bomb and Homing balls have a chance to go off every time they hit a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['planet','Collect perks','Between rounds, buy balls and perks that bend the scoring. They score in order, so add Mult before you multiply it.']].map((r,i)=>row(r[0],['r0','tn','ti','k2','tp','tg'][i],r[1],r[2],'')).join('')}</div>`);
 let opts=[];
 function openPack(k){
  if(k==='gym'){opts=shuffle(run.flock.slice()).slice(0,4).map(o=>({t:'gym',o}));
@@ -546,19 +557,22 @@ const ACT={
  sell(e){const j=run.ten.splice(+e.dataset.i,1)[0];run.money+=sellPrice(j);sfx.buy();close();save()},
 take(e){take(+e.dataset.i)}};
 let event=null;
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;wake();if(t.ariaDisabled==='true'){ui.no();bump0(t,'nope');return}if(t.dataset.a==='close'&&popLock&&e.target.id==='scrim')return;event=e;if(t.dataset.a!=='opt'&&!(t.dataset.a==='menu'&&phase==='score'))ui[KIND[t.dataset.a]||'tap']();ACT[t.dataset.a]?.(t)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||hold!=null&&aloft())return;wake();if(t.ariaDisabled==='true'){ui.no();bump0(t,'nope');return}if(t.dataset.a==='close'&&popLock&&e.target.id==='scrim')return;event=e;if(t.dataset.a!=='opt'&&!(t.dataset.a==='menu'&&phase==='score'))ui[KIND[t.dataset.a]||'tap']();ACT[t.dataset.a]?.(t)});
 
 /* aiming: pull back from anywhere that isn't a button */
 $('#app').addEventListener('pointerdown',e=>{wake();if(phase==='score'){rush=true;return}if(phase!=='play'||paused||e.target.closest('[data-a]'))return;$('#intro').classList.remove('on');
- if((fire||balls.length)&&ios&&held<3){store.set('held',++held);hint('')}if(!canAim()||pull)return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
+ if(aloft()){hold=e.pointerId;if(held<3)store.set('held',++held);hint('');return}if(!canAim()||pull)return;hint('');pull={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}});
 addEventListener('pointermove',e=>{if(pull?.id!==e.pointerId)return;pull.dx=e.clientX-pull.x;pull.dy=e.clientY-pull.y;
  const n=aimed()?Math.round(aimOf()/.07):null;if(n!==pull.n){if(n!=null&&pull.n==null)feel('arm');if(n!=null&&e.timeStamp-(pull.t||0)>28){ui.tick(Math.min(1,Math.hypot(pull.dx,pull.dy)/160));pull.t=e.timeStamp}pull.n=n}});
 const release=()=>{const[x,y]=pullAt();snap={x:x-LX,y:y-LY,t:0};pull=null};
 const up=e=>{if(pull?.id!==e.pointerId)return;const go=e.type==='pointerup'&&canAim()&&aimed(),a=aimOf();release();if(go){shoot(a);teach()}else if(phase==='play'&&!balls.length&&!fire&&!$('#intro').classList.contains('on'))hint('Pull back and let go')};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('pointerup',e=>{if(e.pointerId===hold)letUp()});addEventListener('pointercancel',e=>{if(e.pointerId===hold&&e.pointerType!=='touch')letUp()});
+for(const k of['touchend','touchcancel'])addEventListener(k,e=>{if(!e.touches.length)letUp()},{capture:true,passive:true});addEventListener('blur',letUp);document.addEventListener('visibilitychange',letUp);
 $('#app').addEventListener('touchmove',e=>{if(!e.target.closest('.scroll,[data-haptic-drag]'))e.preventDefault()},{passive:false});
 let key=0;
-addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'){if($('#pop').classList.contains('on')){if(!popLock)close()}else if(run)ACT.menu();return}
+addEventListener('keyup',e=>{if(e.key===' ')letUp()});
+addEventListener('keydown',e=>{if(e.key===' '&&aloft()&&!e.target.closest('button')){e.preventDefault();hold='key';return}if(e.key==='Escape'||e.key==='p'){if($('#pop').classList.contains('on')){if(!popLock)close()}else if(run)ACT.menu();return}
  if(phase!=='play'||paused)return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){if(!canAim())return;key=clamp(key+(e.key==='ArrowLeft'?-.05:.05),-1.3,1.3);pull={id:'key',dx:-Math.sin(key)*110,dy:Math.cos(key)*110}}
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();if(pull&&canAim()){release();shoot(key)}}});

@@ -1,5 +1,5 @@
-// Carom: colours, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='1.4',NEWS='Brick haptics, simpler names'; // shown on the title screen. Raise the number and name the biggest change with every update
+// Break It Down: colours, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
+const VERSION='1.5',NEWS='Hold for slow motion, new name'; // shown on the title screen. Raise the number and name the biggest change with every update
 const COL=[{n:'Grey',c:'#97979d',ink:'#17171a'},{n:'Red',c:'#b25260',ink:'#fff'},{n:'Orange',c:'#d6a25c',ink:'#2a1700'},{n:'Teal',c:'#77a9af',ink:'#00262c'}];
 // special bricks that turn up in the wall
 const ENH={
