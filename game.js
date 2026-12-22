@@ -8,7 +8,7 @@ const ico=i=>`<svg class="i" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const cnt=(a,f)=>a.filter(f).length;
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('bh-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bh-'+k,JSON.stringify(v))}catch{}}};
-const opt=Object.assign({sound:true,haptic:true,quick:false,full:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[]},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);
+const opt=Object.assign({sound:true,haptic:true,quick:false},store.get('opt',{})), best=Object.assign({floor:0,volley:0,seen:[]},store.get('best',{}));best.seen=best.seen.filter(k=>TENANT[k]);
 
 /* ---------- state ---------- */
 let H=446,LY=H-60;const W=400,COLS=8,ROWS=11,LAST=10,BW=45,BH=27,GX=4,GY=5,X0=(W-COLS*BW-(COLS-1)*GX)/2,Y0=26,R=6.5,LX=W/2,LINE=Y0+LAST*(BH+GY)+6;
@@ -525,7 +525,7 @@ function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
  open(`<div class="who"><span class="ico g2 ${tone(j.id)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${['Common','Uncommon','Rare'][o.r]} perk</p></div></div><p class="lead">${o.d}${o.st?'. '+o.st(j):''}</p>${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
 function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 r0">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length}</em></button><button class="row" data-a="help"><span class="ico g2 ti">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
 const flip=(k,c,i,n,d)=>`<button class="row" data-a="opt" data-k="${k}" role="switch" aria-checked="${opt[k]}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${n}</b><p>${d}</p></div><i class="sw ${opt[k]?'on':''}"></i></button>`;
-function setPop(){open(`<h3>Settings</h3><div class="scroll">${hidden?flip('full','k1','expand','Use the whole screen','If the bottom gets cut off, turn this back off'):''}${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Hold the board during a shot to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="moving"><span class="ico g2 tg">${ico('swap')}</span><div><b>Move your save</b><p>Take it to another icon or phone</p></div><em>${ico('chevron-right')}</em></button><button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
+function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','r0','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tp','vibrate','Haptics',ios?'Hold the board during a shot to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('quick','ti','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="moving"><span class="ico g2 tg">${ico('swap')}</span><div><b>Move your save</b><p>Take it to another icon or phone</p></div><em>${ico('chevron-right')}</em></button><button class="row" data-a="wipe"><span class="ico g2 k2">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and best shot</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
 const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection and best shot will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
 // Moving a save. Every home screen icon has its own storage, so the save travels as text on the clipboard.
 const saveCode=()=>{save();return'BREAK1.'+btoa(unescape(encodeURIComponent(JSON.stringify({best,opt,run:store.get('run3',null)}))))};
@@ -575,7 +575,7 @@ const ACT={
  usecode(){if(!offer($('#code').value))$('#panel .lead').textContent='That isn’t a whole save. Copy it again in the other icon, then paste it here.'},
  usesave(){const o=incoming;if(!o)return;incoming=null;Object.assign(best,{floor:o.best.floor,volley:o.best.volley,seen:o.best.seen.filter(k=>TENANT[k])});store.set('best',best);for(const k in opt)if(typeof o.opt?.[k]==='boolean')opt[k]=o.opt[k];store.set('opt',opt);haptics();store.set('run3',o.run);token++;back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
  erase(){Object.assign(best,{floor:0,volley:0,seen:[]});store.set('best',best);store.set('run3',null);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
- opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']();if(e.dataset.k==='haptic')haptics();if(e.dataset.k==='full')rail()},
+ opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']();if(e.dataset.k==='haptic')haptics()},
  start(){startRound()},
  cash(){cashOut();if(run.beat){setPhase('shop');save();run.beat=false;alertPop('You made it through','All eight stages are done. Keep going in endless, where targets climb fast.')}else{setPhase('shop');save()}},
  next(){goSelect()},
@@ -614,13 +614,11 @@ function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
  if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay()}
  else if(p==='won'&&run.pay){b={score:run.won.s,target:run.won.t,hands:0,grid:[]};pot();setPhase('won')}
  else if(p==='shop'&&run.shop)setPhase('shop');else goSelect()}
-let hidden=false; // part of the screen is out of reach, see .short in the styles
 // a wide safe area down one side means there's a column there that buttons can live in
 function rail(){const c=document.documentElement,q=getComputedStyle($('#probe')),r=parseFloat(q.paddingRight),l=parseFloat(q.paddingLeft),on=Math.max(r,l)>=60&&innerHeight>=500;c.classList.toggle('rail',on);c.classList.toggle('left',on&&l>r);
- const h=innerHeight,all=$('#probe').offsetHeight;hidden=(navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches)&&all-h>20;
- c.classList.toggle('short',hidden&&!opt.full);c.classList.toggle('full',hidden&&opt.full);c.style.setProperty('--ah',(hidden&&opt.full?all:h)+'px')}
+ const h=$('#app').offsetHeight;c.classList.toggle('short',matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches&&$('#probe').offsetHeight-h>20);c.style.setProperty('--ah',h+'px')}
 addEventListener('scroll',()=>{if(scrollY)scrollTo(0,0)});
-haptics();rail();addEventListener('resize',rail);new ResizeObserver(rail).observe($('#probe'),{box:'border-box'}); // the safe area can arrive after the page does
+haptics();rail();addEventListener('resize',rail);const fits=new ResizeObserver(rail);fits.observe($('#probe'),{box:'border-box'});fits.observe($('#app'),{box:'border-box'}); // the safe area can arrive after the page does
 new ResizeObserver(()=>{lay()}).observe($('#board'));
 
 function boot(d){setPhase('title');requestAnimationFrame(frame);if(d?.run)load(d)}

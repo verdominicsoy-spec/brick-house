@@ -232,10 +232,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #lv i{width:34px;height:20px;--r:6px;background:linear-gradient(var(--a),var(--z))}#lv span{flex:1}#lv em{font-style:normal;color:var(--dim);margin-left:8px}
 }
 @media(min-width:640px) and (max-width:840px) and (min-aspect-ratio:1/1){#blind b{font-size:18px!important}#top{gap:9px}#stats{gap:9px}#stats b{font-size:18px}#cash{font-size:20px}}
-/* Installed on an open iPhone Duo, iOS shows less of the page than the screen is tall and cuts off anything below that.
-   So the app stays inside what is really visible (.short). .full is a switch in Settings that tries for the whole screen. */
+/* An installed app can launch shorter than the screen. iOS grows it to fit once the page itself is as tall as the screen,
+   so the page asks for the full height while the app only ever fills what is really visible. Never size #app past that:
+   anything beyond it is cut off. .short is the app still waiting for the extra height, when the home bar is out of its way. */
+@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 .short{--sb:0px!important}
-html.full,.full body{height:100vh}.full body::before,.full #app,.full #pop,.full #fx{position:absolute;bottom:auto;height:100vh}
 /* room to say what each force does */
 @media(min-width:841px) and (min-aspect-ratio:1/1) and (min-height:560px){
 .live #hud{height:100%;grid-template-rows:auto auto minmax(0,1fr)}
@@ -273,7 +274,6 @@ html.full,.full body{height:100vh}.full body::before,.full #app,.full #pop,.full
 .rail #acts .go{max-width:none}
 .rail #score{padding-right:12px;gap:10px}.rail #pts{font-size:24px}.rail #cm{font-size:21px;gap:6px}.rail #cm div{min-width:40px}
 @media not all and (min-width:640px) and (min-aspect-ratio:1/1){.rail #pop{padding-right:calc(var(--sr) + 4px)}.rail.left #pop{padding-right:8px;padding-left:calc(var(--sl) + 4px)}}
-.full.rail{--rx:calc(100% - 100vh)}
 @media(min-width:640px) and (min-aspect-ratio:1/1){.rail{--rt:124px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail .live #app,.rail .title #app{grid-template-columns:minmax(0,1fr) min(47vw,(var(--ah,100vh) - 32px)*.79)}.rail #app{max-width:none}.rail #title h1{font-size:clamp(56px,9vw,100px);white-space:normal}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
 @media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 180px - var(--rb))}}
 @media(min-width:841px) and (min-aspect-ratio:1/1) and (min-height:560px) and (max-height:620px){.rail #score{padding:13px 18px 11px;gap:10px 16px}.rail #ring{width:78px;height:78px}.rail #pct{font-size:20px}.rail #calc{padding-top:8px}.rail .live #ten.rows{grid-auto-rows:minmax(44px,55px);padding:2px 0}.rail .live .rows .jk em{line-height:1.2}}
@@ -373,11 +373,11 @@ html.full,.full body{height:100vh}.full body::before,.full #app,.full #pop,.full
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true"></div></div>
-<script src="data.js?v=7b712ae1f8"></script>
-<script src="game.js?v=7b712ae1f8"></script>
+<script src="data.js?v=ddf4e2596a"></script>
+<script src="game.js?v=ddf4e2596a"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='7b712ae1f8';let due=false;
+(()=>{const V='ddf4e2596a';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 const look=async()=>{if(due||document.hidden)return;try{const t=await(await fetch('index.html',{cache:'no-store'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();setInterval(swap,1500)}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
