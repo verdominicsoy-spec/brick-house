@@ -79,7 +79,7 @@ function marking(){const l=b.grid.map((q,i)=>isB(q)?(delete q.z,i):-1).filter(i=
 // what this shot has built so far
 function pot(){Object.assign(b,{p:0,m:1,n:0,hits:0,cols:[0,0,0,0],prev:null,match:false,streak:1,won:false,walls:0,ceil:0,ports:0,bumps:0,got:[],after:0,flicked:false,ord:0,set:false,pow:false});alt=new Map(phase!=='title'&&run?run.ten.map(j=>[j,{p:0,m:1}]):[]);b.tricks??=[];b.flicks??=run?flickMax():0;saves=0}
 function startRound(){heat=0;makeRound();enterPlay();hint('');intro()}
-function enterPlay(){redo=null;pot();balls=[];fire=null;pull=null;setPhase('play');paused=false;parts=[];pops=[];husks=[];hint('Pull back and let go');save();hud()}
+function enterPlay(){if(!fast)clearHome();redo=null;pot();balls=[];fire=null;pull=null;setPhase('play');paused=false;parts=[];pops=[];husks=[];hint('Pull back and let go');save();hud()}
 const cellXY=i=>[X0+(i%COLS)*(BW+GX),Y0+Math.floor(i/COLS)*(BH+GY)];
 // which special brick a random number lands on. The lucky wall perk and brick packs raise the odds
 function special(q){for(const k in ENH){const o=ENH[k];if((q-=(o.q+o.up*(run?.mix?.[k]||0))*(1+ups('lucky',GROW)))<0)return k}return null}
@@ -118,7 +118,7 @@ function shoot(a){rouse();
  for(let k=ups('twin',[2,3,4]);k--;)q.push({t:'plain',d:0});
  // who goes before whom matters: a mirror copies the ball ahead of it, a coach helps the two behind it
  q.forEach((o,i)=>{if(o.t==='mirror')q[i]=i?{...q[i-1],d:(q[i-1].d||0)+(o.d||0)}:{...o,t:'plain'}});q.forEach((o,i)=>{if(o.t==='coach')for(const z of[q[i+1],q[i+2]])if(z)z.d=(z.d||0)+3});
- q=q.map((o,k)=>({...o,k}));pot();b.rowN=rowCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
+ q=q.map((o,k)=>({...o,k}));if(!fast)clearHome();pot();b.rowN=rowCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
 
 // Flicks. Hold the board while the balls fly, pull back, let go, and every ball in the air turns that way.
 let fl=null;const FLICK=30,flAim=()=>fl&&b.flicks>0&&balls.length&&Math.hypot(fl.dx,fl.dy)>FLICK?Math.atan2(-fl.dx,fl.dy):null;
@@ -365,7 +365,8 @@ function step(dt){
   const N=Math.max(1,Math.ceil(v*dt/4)),h=dt/N;
   for(let k=0;k<N;k++){if(advance(o,h,true)===3){power(o);if(o.t==='big')crush(o);if(o.t==='glass'&&(o.cracks=(o.cracks||0)+1)>7){o.dead=true;if(!fast){sfx.clank();if(!calm.matches)for(let j=0;j<9;j++)parts.push({x:o.x,y:o.y,vx:(rnd()-.5)*220,vy:(rnd()-.5)*200,l:1,c:BALL.glass.c,s:3+rnd()*3})}break}}
    if(o.y>H-14&&o.vy>0&&o.t==='back'&&!o.back){o.back=1;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}
-   if(o.y>H-14&&o.vy>0){if(phase!=='title'&&saves<ups('net',[3,5,7])){saves++;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}o.dead=true;break}}}
+   if(o.y>H-14&&o.vy>0){if(phase!=='title'&&saves<ups('net',[3,5,7])){saves++;o.y=H-15;o.vy*=-1;o.last=-1;sfx.clank();continue}o.dead=o.home=true;break}}}
+ if(!fast&&phase==='play')for(const o of balls)if(o.home&&!o.kid&&o.k!=null)rollHome(o);
  balls=fly>16?[]:balls.filter(o=>!o.dead)} // a shot never lasts more than 16 seconds
 function path(a,len){const o=Object.assign(mkBall({k:0,t:['ghost','lob'].includes(run.flock[0].t)?run.flock[0].t:'plain',d:dmg(run.flock[0])-1},a),{r:size(run.flock[0].t)}),out=[],mag=has('mag'),F=1/60,n=Math.ceil(V*F/4),q=V*F/n;out.hit=null;o.gonner=new Set;let d=0,turns=0;
  while(d<len&&o.y<H-14){if(mag)pullIn(o,F);fall(o,F);keep(o,V);
@@ -708,7 +709,7 @@ const sfx={t:0,hit:on(n=>{if(time-sfx.t<.03)return;sfx.t=time;thock([185,208,175
  rise:on(()=>{hum(120,.26,.2,0,300,.24,.03);air(420,.2,.24,2600,.8,0,'bandpass',.09)}),
  wall:on(()=>thock(165,.1,0,.055),'wall'),
  fling:on(()=>{thock(118,.5,0,.13);air(300,.2,.2,1100,.8,.01,'bandpass',.05)},'fling'),
- load:on(()=>thock(240,.2,0,.06)),
+ load:on(()=>thock(240,.2,0,.06)),home:on(n=>{thock(205+Math.min(n,8)*14,.24,0,.06)},'card'),
  near:on(()=>{bar(294,.2,0,.3);bar(440,.2,.09,.4)},'near'),
  coin:on(n=>{thock(330,.16,0,.05);bar(392*semi(Math.min(n,6)*2),.14,.012,.2)}),
  thud:on(()=>{thock(92,.55,0,.16);air(300,.16,.22,90,.7,0,'lowpass')},'fling'),
@@ -800,9 +801,20 @@ function flyTo(from,to,{txt:t='',html='',cls='',ms=420,done}={}){
  const an=e.animate([{transform:T(x0,y0,.6),opacity:0},{transform:T(x0,y0,1.12),opacity:1,offset:.14},{transform:T((x0+x1)/2+(x1>x0?-bow:bow)*.5,(y0+y1)/2-bow*.4,1),opacity:1,offset:.58},{transform:T(x1,y1,.55),opacity:.25}],{duration:ms,easing:'cubic-bezier(.45,.05,.35,1)'});
  const end=()=>{e.remove();flying--;pop(to);done?.()};an.onfinish=end;an.oncancel=end}
 // the strip shows who is waiting, who is in the air and who has fallen
-let stripSig='';
-function strip(){const q=fire?fire.q:[],sig=!fire?'':q.length+':'+balls.map(o=>o.k).join();if(sig===stripSig)return;if(fire&&q.length&&stripSig!=='')sfx.load();stripSig=sig;const air=new Set(balls.map(o=>o.k)),w=new Set(q.map(o=>o.k));
- $('#bank').querySelectorAll('.orb').forEach((e,i)=>{e.className='orb'+(!fire||w.has(i)?'':air.has(i)?' out':' back');e.style.transitionDelay=fire?'0s':i*28+'ms'})}
+let stripSig='',left=0;const rolling=new Map;
+function strip(){const q=fire?fire.q:[],sig=(fire?q.length+':'+balls.map(o=>o.k).join():'')+'|'+[...rolling.keys()].join();if(sig===stripSig)return;if(fire&&q.length&&q.length<left)sfx.load();left=q.length;stripSig=sig;const air=new Set(balls.map(o=>o.k)),w=new Set(q.map(o=>o.k));
+ $('#bank').querySelectorAll('.orb').forEach((e,i)=>{const gone=rolling.has(i)||fire&&!w.has(i)&&air.has(i),lost=fire&&!gone&&!w.has(i)&&!homed.has(i);e.classList.toggle('out',!!gone);e.classList.toggle('back',!!lost);e.style.transitionDelay=fire||homed.has(i)?'0s':i*28+'ms'})}
+// a ball that drops off the board rolls along the floor and back into its own place in the rack, like a pinball going home
+const homed=new Set;
+function rollHome(o){const slot=$('#bank').children[o.k];if(!slot||rolling.has(o.k)||homed.has(o.k)||balls.some(q=>q!==o&&!q.dead&&q.k===o.k))return;
+ const back=()=>{rolling.delete(o.k);homed.add(o.k);strip()};if(calm.matches||!slot.offsetWidth)return back();
+ const c=cv.getBoundingClientRect(),z=slot.getBoundingClientRect(),d=slot.offsetWidth,p=boardPt(o.x,o.y),r=o.r*S,tx=z.left+z.width/2,ty=z.top+z.height/2,floor=c.bottom-r-1,side=tx>c.right?1:tx<c.left?-1:0,ex=side>0?c.right-r:c.left+r;
+ const pts=[],put=(x,y)=>pts.push([x,y]),bend=([ax,ay],[bx,by],n)=>{const[sx,sy]=pts.at(-1);for(let k=1;k<=n;k++){const t=k/n,u=1-t;put(u*u*sx+2*u*t*ax+t*t*bx,u*u*sy+2*u*t*ay+t*t*by)}};
+ put(p.left,p.top);if(side){const s=Math.abs(ex-p.left),h=Math.min(1,s/40);bend([p.left+side*4*h,floor],[p.left+side*s*h*.5,floor],5);put(ex,floor);bend([ex+(tx-ex)*.35,ty],[tx,ty],9)}else bend([p.left+(tx-p.left)*.75,c.bottom+(ty-c.bottom)*.25],[tx,ty],12);
+ let L=0;const at=pts.map(([x,y],i)=>i?L+=Math.hypot(x-pts[i-1][0],y-pts[i-1][1]):0),k0=2*r/d,e=slot.cloneNode(true);e.className=slot.className.replace(/\b(out|back)\b/g,'')+' home';e.style.width=e.style.height=d+'px';e.style.transitionDelay='';$('#fx').append(e);
+ const an=e.animate(pts.map(([x,y],i)=>{const f=L?at[i]/L:i/(pts.length-1);return{offset:f,transform:`translate(${x-d/2}px,${y-d/2}px) scale(${k0+(1-k0)*f}) rotate(${(x-p.left)/r}rad)`}}),{duration:clamp(170+L*1.15,260,620)*(opt.quick?.7:1),easing:'cubic-bezier(.3,.1,.6,1)',fill:'both'});if(slow>.5)an.playbackRate=.5;
+ rolling.set(o.k,an);let over=false;const end=()=>{if(over)return;over=true;e.remove();if(rolling.get(o.k)!==an)return;back();if(phase==='play'||phase==='score'){sfx.home(homed.size);const q=$('#bank').children[o.k];if(q)bump0(q,'in')}};an.onfinish=an.oncancel=end}
+const clearHome=()=>{const l=[...rolling.values()];rolling.clear();homed.clear();for(const a of l)a.cancel();stripSig='?'};
 let inT=0;
 function intro(){const e=$('#intro');e.classList.toggle('boss',!!b.boss);e.children[0].textContent=blindName(run.bi);e.children[1].textContent='Score '+fmt(b.target);const x=here().x;e.children[2].textContent=[b.boss&&bossText(),x&&TWIST[x].d].filter(Boolean).join('. ');e.classList.add('on');clearTimeout(inT);const tk=token;inT=setTimeout(()=>{e.classList.remove('on');if(tk===token&&phase==='play'&&canAim()&&!pull)hint('Pull back and let go')},b.boss&&x?3200:b.boss||x?2300:1300)}
 const short=v=>v<1e5?fmt(v):v<1e9?(v<1e6?Math.floor(v/1e3)+'K':(Math.floor(v/1e4)/100)+'M'):fmt(v);
@@ -820,7 +832,7 @@ function hud(){
  roll('#cash',run.money,'$');
  if(b){pop(txt('#nh',b.hands-(b.out?1:0)));pop(txt('#nb',run.hp));if(!b.hits){$('#pts').classList.remove('live');roll('#pts',b.score)}txt('#tgt','of '+(b.target<1e6?fmt(b.target)+' to win':short(b.target)));ring(b.score,b.score)}
  tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'||phase==='ending'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points for each hit × Mult for each break</p>'+(phase==='shop'?'<div class="more">'+extras()+'</div>':'');
- if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h}strip()}}
+ if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h;stripSig='?'}strip()}}
 function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 ${tone(j.id)}${j.up?' plus':''}${i===offI()?' off':''}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}${lvl(j)>1?', level '+lvl(j):''}">${ico(face1(j.id,lvl(j)))}<small>${TENANT[j.id].n}${gem(j.up)}${lvl(j)>1?`<span class="lvn">Level ${lvl(j)}</span>`:''}</small><em>${says(TENANT[j.id],j.up,lvl(j))}</em>${lvl(j)>1?`<i class="pip">${'<s></s>'.repeat(lvl(j))}</i>`:''}${phase==='shop'&&upCost(j)&&run.money>=upCost(j)?`<i class="can">${ico('ph-arrow-fat-up')}</i>`:''}</button>`:`<div class="jk g2 none"><em>${slots()-i>1?slots()-i+' empty slots':'Empty slot'}</em></div>`}
  const e=$('#ten');e.classList.toggle('rows',slots()<6);if(e._h!==h){e._h=h;e.innerHTML=h}}
 const say=s=>{const e=$('#say');e.textContent='';setTimeout(()=>e.textContent=s,60)};
@@ -828,7 +840,7 @@ let hT=0;function hint(s,ms){if(fast||lesson&&s)return;if(s==='Pull back and let
 
 function setPhase(p){rouse();if(fast){phase=p;return}
  if(dropping)dropEnd();const pull2=(p==='won'||p==='over')&&phase==='score'&&b?.fall!=null&&!calm.matches,was=pull2&&$('#board').getBoundingClientRect();
- phase=p;if(p!=='play')land1?.();if(p==='title')lesson=null;$('#coach').classList.toggle('on',!!lesson);if(run&&p!=='title'&&p!=='score')run.phase=p;
+ phase=p;if(p!=='play')land1?.();if(p==='title'){lesson=null;clearHome()}$('#coach').classList.toggle('on',!!lesson);if(run&&p!=='title'&&p!=='score')run.phase=p;
  const scr=['select','won','shop','over','ending'].includes(p);B.className=[p==='title'?'title':'',scr?'scr':'',p==='over'?'shop ended':p==='ending'?'shop ended fin':p==='shop'||p==='select'?'shop':p==='won'?'won':'',p==='play'||p==='score'?'live':''].join(' ');
  if(scr){heat=0;tint();$('#slab').classList.remove('on');$('#intro').classList.remove('on');SCREEN[p]();if(pull2){const q=$('#board').style;q.position='fixed';for(const k of['left','top','width','height'])q[k]=was[k]+'px';dropIn()}}
  if(p==='title')title();
