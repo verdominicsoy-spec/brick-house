@@ -121,7 +121,7 @@ let redo=null,flicked=store.get('flicked',0);
 /* ---------- scoring ---------- */
 // a trick counts the first time it's landed in a round, and pays when the shot is added up
 const trickX=()=>has('flair')?2:1.5;
-function trick(k,x=W/2,y=200){if(phase==='title'||boss('tied')||b.tricks.includes(k))return;b.tricks.push(k);b.got.push(k);if(fast)return;popup(TRICK[k].n,x,y,2);sfx.near();feel('arm')}
+function trick(k,x=W/2,y=200){if(phase==='title'||lesson||boss('tied')||b.tricks.includes(k))return;b.tricks.push(k);b.got.push(k);if(fast)return;popup(TRICK[k].n,x,y,2);sfx.near();feel('arm')}
 const dud=c=>boss('dud')&&c.s===run.dud;
 const lvP=s=>5+4*run.lv[s], lvM=s=>1+.5*run.lv[s]; // Points per hit, Mult per brick broken
 const real=()=>run.ten.map((t,i)=>{let q=i;while(run.ten[q]?.id==='copy')q++;return[i,q===offI()?t:run.ten[q]||t]}).filter(([i])=>i!==offI());
@@ -155,7 +155,7 @@ let pauseNext=false; // pause was tapped while a shot was being scored
 async function cashIn(){
  const tk=token,slab=$('#slab'),big=b.n>=5||b.p*b.m>b.target*.2,[sp,sm]=slab.querySelectorAll('.eq span'),tot=slab.querySelector('.sum');
  const eq=()=>{sp.textContent=short(b.p);sm.textContent=short(b.m)};
- if(!fast){rush=pauseNext=false;setPhase('score');hint('');slab.className='glass g2';tot.textContent='';slab.children[0].textContent=(b.clear?'Wall cleared':TIER.find(t=>b.n>=t[0])[1])+(b.n?', '+b.n+(b.n===1?' brick':' bricks'):'');eq();slab.classList.add('on');sfx.card(0);await wait(big?420:260)}
+ if(!fast){rush=pauseNext=false;setPhase('score');hint('');slab.className='glass g2';slab.style.removeProperty('--w');tot.textContent='';slab.children[0].textContent=(b.clear?'Wall cleared':TIER.find(t=>b.n>=t[0])[1])+(b.n?', '+b.n+(b.n===1?' brick':' bricks'):'');eq();slab.classList.add('on');sfx.card(0);await wait(big?420:260)}
  if(tk!==token)return;let q=0;const x=ctx();
  for(const[i,t,u]of real().flatMap(([i,t])=>run.ten[i].up?[[i,t],[i,t,run.ten[i].up]]:[[i,t]])){if(tk!==token)return;const e=u?PLUS[u].e:TENANT[t.id].land?.(x,t),s=add(e,run.ten[i]);if(!s||fast)continue;if(tk!==token)return;
   const to=e.p?sp:sm;kick(i);badge(i,e);sfx.card(++q);
@@ -166,16 +166,18 @@ async function cashIn(){
  if(b.rep){score({x:.5});if(!fast){slab.children[0].textContent='Too close to your last shot, half score';calc();eq();pop(sm);await wait(520);if(tk!==token)return}}
  const total=Math.round(b.p*b.m);for(const[j,o]of alt){j.t=(j.t||0)+total;j.w=(j.w||0)+Math.max(0,total-Math.round(o.p*o.m))}alt.clear();
  if(!fast){if(tk!==token)return;
+  if(lesson&&b.n){coach(lesson.n?'':'Hits give Points. Breaks give Mult. They multiply');if(!lesson.n)await wait(2300);if(tk!==token)return}
   // the two halves run together and become the total
-  slab.classList.add('merge');await wait(170);if(tk!==token)return;
+  tot.textContent=fmt(total);slab.style.setProperty('--w',tot.offsetWidth+'px');tot.textContent='';slab.classList.add('merge');await wait(170);if(tk!==token)return;
   const k=total/b.target;heat=clamp(Math.max(heat,.2+k*.8),0,1);shake=calm.matches?0:Math.min(10,k*12);sfx.total(clamp(k*1.6,0,1));
   roll(tot,total,'',big?380:220);await wait(k>.3?900:big?660:420);if(tk!==token)return;
   slab.classList.remove('on');flyTo(tot,'#pts',{txt:fmt(total),cls:'big num',ms:380});await wait(330);if(tk!==token)return}
  const n=b.n;b.score+=total;b.lastN=n;b.rep=false;redo=null;run.trk=(run.trk||0)+b.got.length;b.hands--;b.out=false;b.fired=(b.fired||0)+1;if(n>14&&!b.bonus&&num('again')){b.bonus=1;b.hands++;if(!fast)hint('One shot back',1500)}
- run.vol++;run.best=Math.max(run.best,total);if(!fast){if(total>best.volley){best.volley=total;store.set('best',best)}}goals({n,clear:b.clear,ports:b.ports,bumps:b.bumps,got:b.got.length,tricks:b.tricks.length,after:b.after});
+ run.vol++;run.best=Math.max(run.best,total);if(!fast){if(total>best.volley&&!lesson){best.volley=total;store.set('best',best)}}goals({n,clear:b.clear,ports:b.ports,bumps:b.bumps,got:b.got.length,tricks:b.tricks.length,after:b.after});
  const out=b.hands<=0;if(out&&b.score<b.target&&b.score>=b.target/2&&has('spare')){run.ten.splice(run.ten.indexOf(live().find(j=>j.id==='spare')),1);b.saved=true}
- const done=b.saved||b.score>=b.target;pot();
+ const done=!lesson&&(b.saved||b.score>=b.target),hit=n>0,turned=b.flicked;pot();
  if(!fast){hud();if(done){b.fall=0;sfx.boom()}await wait(done?820:out?700:260);if(tk!==token)return;badges={};document.querySelectorAll('.bdg').forEach(e=>e.remove())}
+ if(lesson)return taught(hit,turned);
  if(!fast)say(`${fmt(total)} points. ${done?'Round beaten':`${fmt(b.score)} of ${fmt(b.target)}, ${b.hands} ${b.hands===1?'shot':'shots'} left`}`);
  if(done)return winBlind();
  if(out)return lose('Out of shots');
@@ -199,11 +201,11 @@ const dayAfter=(d,k)=>{const[y,m,q]=d.split('-').map(Number),t=new Date(Date.UTC
 // the daily streak still stands if you played today or yesterday
 const streak=()=>best.streak&&[today(),dayAfter(today(),-1)].includes(best.streak.d)?best.streak.n:0;
 // a finished run goes in the records, once
-function log(r){if(fast||!r?.vol||r.logged)return;r.logged=true;const l=best.life;l.n++;l.br+=r.broke||0;l.tr+=r.trk||0;best.log=[{h:r.house,l:r.level||1,y:r.day||'',f:r.floor,i:r.bi,v:r.best||0,d:today()},...best.log].slice(0,10);store.set('best',best)}
+function log(r){if(fast||!r?.vol||r.logged||r.tut)return;r.logged=true;const l=best.life;l.n++;l.br+=r.broke||0;l.tr+=r.trk||0;best.log=[{h:r.house,l:r.level||1,y:r.day||'',f:r.floor,i:r.bi,v:r.best||0,d:today()},...best.log].slice(0,10);store.set('best',best)}
 // how many rounds a run has beaten, and the best of today's daily run
 const beaten=()=>(run.floor-1)*3+run.bi;
 function dayBest(n){if(!run.day||fast)return;if(best.day?.d!==run.day){if(best.day&&best.day.d>run.day)return;best.day={d:run.day,n:0};best.streak={d:run.day,n:best.streak?.d===dayAfter(run.day,-1)?best.streak.n+1:1}}best.day.n=Math.max(best.day.n,n)}
-function goals(x={}){if(fast)return;const s={floor:best.floor,volley:best.volley,seen:best.seen.length,won:best.won,lvl:best.lvl,run,...x},got=Object.keys(GOAL).filter(k=>!best.goals.includes(k)&&GOAL[k].t(s));
+function goals(x={}){if(fast||run?.tut)return;const s={floor:best.floor,volley:best.volley,seen:best.seen.length,won:best.won,lvl:best.lvl,run,...x},got=Object.keys(GOAL).filter(k=>!best.goals.includes(k)&&GOAL[k].t(s));
  if(got.length){best.goals.push(...got);store.set('best',best);if(x.quiet)return;if(phase==='shop')got.forEach(toast);else if(run)run.fresh=[...run.fresh||[],...got]}}
 function lose(why){run.why=why;run.lost=run.floor+', '+(run.bi<2?'round '+(run.bi+1):'boss');if(fast)return'lose';dayBest(beaten());log(run);store.set('best',best);store.set('run3',null);sfx.lose();token++;setPhase('over')}
 
@@ -345,7 +347,7 @@ function lay(){
  const w=$('#board').clientWidth,h=$('#board').clientHeight;if(!w||!h)return;
  H=clamp(W*h/w,446,510);LY=H-60;S=Math.min(w/W,h/H);DPR=Math.min(3,devicePixelRatio||1);
  const cw=W*S,ch=H*S;cv.style.cssText=`width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;
- cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');if(phase==='play'&&balls.length)ease=0;if(paused&&b)draw(0)}
+ cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);sprites.clear();bake();$('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');$('#board').style.setProperty('--ct',Math.max(0,(h-ch)/2)+'px');if(phase==='play'&&balls.length)ease=0;if(paused&&b)draw(0)}
 // Continuous-curvature rounded rectangle.
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
 // Phosphor Icons (MIT): plus, star, dollar, bomb. The times sign is outlined from Nunito
@@ -406,7 +408,7 @@ function draw(dt){
  if(gust){g.strokeStyle='rgba(255,255,255,.14)';g.lineWidth=1.5;g.lineCap='round';for(let i=0;i<9;i++){const x=((i*71+time*gust*1.6)%(W+60)+W+60)%(W+60)-30;g.beginPath();g.moveTo(x,215+i*19%170);g.lineTo(x+gust*.17,215+i*19%170);g.stroke()}}
  tally+=((phase==='play'&&$('#hint').classList.contains('hide')?1:0)-tally)*Math.min(1,dt*9);
  if(phase!=='title'&&b.hits>1&&tally>.02){ // the hit count sits large behind the wall
-  const f=Math.min(1,b.hits/90);g.globalAlpha=(.07+f*.09)*tally;g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${110+f*50}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.fillText(b.hits,W/2,300);g.globalAlpha=1}
+  const f=Math.min(1,b.hits/90);g.globalAlpha=(.07+f*.09)*tally*(land1?0:1);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`800 ${110+f*50}px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif`;g.fillText(b.hits,W/2,300);g.globalAlpha=1}
  const fog=boss('fog');if(b.fall!=null)b.fall+=dt;
  b.grid.forEach((q,i)=>{if(!q||q.t<=0)return;const[x,y]=cellXY(i),t=q.t,e=1-Math.pow(1-t,3),dy=(1-e)*-40-slide,n=Math.exp(-dt*16),ox=q.nx||0,oy=q.ny||0;q.nx=ox*n;q.ny=oy*n;g.globalAlpha=Math.min(1,t*2.5);
   if(b.fall!=null){const f=Math.max(0,b.fall-(ROWS-Math.floor(i/COLS))*.035-(i*37%11)*.012);if(calm.matches)g.globalAlpha=Math.max(0,1-b.fall*4);else{g.save();g.translate(x+BW/2,y+BH/2+f*f*1500-f*70);g.rotate(f*((i*53%9)-4)*.35);if(q.k)fixture(q);else g.drawImage(sprite(q,q.hp,fog,false),-BW/2-1,-BH/2-1,BW+2,BH+2);g.restore()}if(!calm.matches)return}
@@ -438,7 +440,7 @@ function draw(dt){
  goo(LX,LY,19,bx,by,rr+6.5,z);if(nx)orb(bx,by,rr,nx.t);
  if(slow>0){const v=g.createRadialGradient(W/2,H*.42,W*.2,W/2,H*.42,H*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');g.globalAlpha=slow;g.fillStyle=v;g.fillRect(0,0,W,H);
   for(const o of balls){const l=g.createRadialGradient(o.x,o.y,o.r*.6,o.x,o.y,o.r*4.2);l.addColorStop(0,'rgba(255,255,255,.2)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.beginPath();g.arc(o.x,o.y,o.r*4.2,0,7);g.fill()}g.globalAlpha=1}
- flickMarks();trickMarks();if(pull?.id==='demo'){const[x,y]=[LX+104+pull.dx,LY-150+pull.dy];g.globalAlpha=pull.o*.28;g.fillStyle='#fff';g.beginPath();g.arc(x,y,21,0,7);g.fill();g.globalAlpha=pull.o*.8;g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.globalAlpha=1}
+ flickMarks();trickMarks();if(pull?.id==='demo')finger(pull.dx,pull.dy,pull.o);if(frozen())showFlick()
  for(const o of balls){ // the smear is the ball's real path over the last few frames
   o.tr.push(o.x,o.y);{const max=14+Math.round(slow*17)*2;while(o.tr.length>max)o.tr.splice(0,2)}
   if(!calm.matches)tail(o,o.t==='plain'?acc:o.ink!=null?COL[o.ink].c:BALL[o.t].c);
@@ -453,7 +455,7 @@ function trickIcons(){const px=Math.ceil(18*S*DPR);if(trickArt?.px===px)return t
 const tricky=()=>best.floor>0||best.life.tr>0||!!run&&(run.floor>1||run.trk>0||b.tricks.length>0); // not until they'd mean something to you
 // They sit left of the launcher. Tapping them opens the list, dragging from them still aims. For the first three rounds their names go by, one after another
 const TX=i=>LX-60-(5-i)*26;let walk=null,named=store.get('named',0),tkAt='';
-function trickMarks(){const e=$('#tk'),on=tricky()&&(phase==='play'||phase==='score')&&!!run&&!boss('tied'),tap=on&&phase==='play'&&canAim();if(e.hidden===tap)e.hidden=!tap;if(!on)return;
+function trickMarks(){const e=$('#tk'),on=!lesson&&tricky()&&(phase==='play'||phase==='score')&&!!run&&!boss('tied'),tap=on&&phase==='play'&&canAim();if(e.hidden===tap)e.hidden=!tap;if(!on)return;
  const at=[S,LY,cv.offsetLeft,cv.offsetTop].join();if(at!==tkAt){tkAt=at;const h=Math.max(46,24*S);e.style.cssText=`left:${cv.offsetLeft+(TX(0)-7)*S}px;top:${cv.offsetTop+LY*S-h/2}px;width:${(TX(5)-TX(0)+32)*S}px;height:${h}px`}
  const art=trickIcons(),dim=pull&&aimed()?.35:1,ks=Object.keys(TRICK);
  if(named<3&&tap&&!b.fired&&walk?.b!==b&&!pull&&!$('#intro').classList.contains('on')){walk={b,t:time};store.set('named',++named)}
@@ -483,14 +485,35 @@ function paintOrb(x,y,r,t,c){g.globalAlpha=t==='ghost'?.78:t==='glass'?.7:1;cons
  l=g.createRadialGradient(x-r*.2,y-r*.5,0,x-r*.2,y-r*.5,r*1.1);l.addColorStop(0,'rgba(255,255,255,.5)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;d();g.globalAlpha=1}
 let last=0;
 // hold the screen during a shot and time drags: the balls, sparks, sounds and taps all stretch together
+/* ---------- practice: three shots that teach the basics by doing them. Nothing in it is saved or counted ---------- */
+let lesson=null;
+const WALLS=[['01230123','12301230','.230123.'],['01230123','12301230','23012301','30123012'],['..0123..','.123012.','','','','','','..2..1..']];
+// time stands still until you touch, so there's no way to miss the moment
+const frozen=()=>lesson?.n===1&&phase==='play'&&!paused&&balls.length>0&&!fire?.q.length&&fly>.5&&!b.flicked&&!hold;
+const coach=s=>{const e=$('#coach p');if(e.textContent!==s){e.textContent=s;if(s)say(s)}};
+function learn(){save();token++;back=null;$('#pop').className='';lesson={n:0};makeRun();run.tut=1;makeRound();b.target=5000;b.hands=3;teachStep(0)}
+function teachStep(n,again){lesson.n=n;b.grid=Array(COLS*ROWS).fill(null);WALLS[n].forEach((l,r)=>[...l].forEach((c,i)=>{if(c!=='.')b.grid[(r+2)*COLS+i]={s:+c,e:null,hp:1,m:1,t:-i*.03,f:0}}));
+ b.hands=3-n;b.fired=0;b.flicks=n?1:0;b.tricks=[];enterPlay();coach(again||['Pull back and let go','Shoot again','Clear the low bricks before the wall drops past the line'][n])}
+// what the captions say while a shot is in the air
+function tutor(){if(lesson.n!==1||phase!=='play'||!balls.length||!b.flicked&&!hold&&!frozen())return;coach(b.flicked?'That’s a flick. You get one every round':hold?'Pull back and let go':'Now touch and hold')}
+async function taught(hit,flicked){const n=lesson.n,tk=token,next=()=>tk===token&&lesson;
+ if(!n)return teachStep(hit?1:0,hit?'':'Aim at the bricks and try again');
+ if(n===1)return teachStep(flicked?2:1,flicked?'':'Shoot again, then touch and hold');
+ const hp=run.hp;descend(1);hud();coach(run.hp<hp?'They got through. That costs a heart':'Nothing got through. Nice');await wait(1900);if(!next())return;
+ store.set('learned',1);const go=store.get('run3',null)?'Back to your run':rookie()?'Play':'Done';
+ open(`<h3>You’re ready</h3><div class="scroll">${row('check','tn','Fill the ring','Reach the score before your shots run out','')}${row('pk-lodger','r0','Buy perks','You get money for every round. Perks make each shot worth more','')}${row('heart','tn','Guard your hearts','Lose all three and the run is over','')}</div>${bts(`<button class="btn go" data-a="learned">${go}</button>`)}`,{lock:1})}
+function learned(){if(!store.get('learned',0))store.set('learned',2);lesson=null;token++;$('#pop').className='';paused=false;run=null;balls=[];fire=null;const s=store.get('run3',null);if(s)load(s);else if(rookie()){makeRun();startRound()}else setPhase('title')}
 let hold=null,slow=0,moment=0; // moment is the short slow down when a shot reaches the target
 const aloft=()=>phase==='play'&&!paused&&!!(fire||balls.length),warp=()=>1-.72*slow,sag=()=>phase==='play'?slow:0;
-function slowly(raw){moment=Math.max(0,moment-raw);const to=(hold||moment)&&aloft()?1:0,was=slow;if(slow===to)return;slow=to?Math.min(1,slow+raw/.2):Math.max(0,slow-raw/.32);if(to&&!was)sfx.sink();if(!to&&was===1&&phase==='play')sfx.rise();
+function slowly(raw){moment=Math.max(0,moment-raw);const to=(hold||moment||frozen())&&aloft()?1:0,was=slow;if(slow===to)return;slow=to?Math.min(1,slow+raw/.2):Math.max(0,slow-raw/.32);if(to&&!was)sfx.sink();if(!to&&was===1&&phase==='play')sfx.rise();
  $('#app').classList.toggle('slow',to===1&&!!hold);if(desk){const t=ac.currentTime;desk.top.frequency.setTargetAtTime(4200-2900*slow,t,.05);desk.wet.gain.setTargetAtTime(.16+.3*slow,t,.05);desk.low.gain.setTargetAtTime(4+4*slow,t,.05)}}
 const letUp=e=>{if(e&&hold!=null&&e.timeStamp-pressed>220)spent=e.timeStamp;const a=e&&(e.type==='pointerup'||e.type==='touchend'||e.type==='keyup')&&!paused?flAim():null;hold=null;fl=null;if(a!=null){spent=e.timeStamp;flick(a)}};
 const flMove=(x,y)=>{if(!fl)return;const was=flAim();fl.dx=x-fl.x;fl.dy=y-fl.y;const n=flAim();if(n==null)return;const s=Math.round(n/.12);if(was==null)feel('arm');else if(s!==fl.n)ui.tick(.6);fl.n=s};
+function finger(dx,dy,o,press=1){const x=LX+104+dx,y=LY-150+dy;g.globalAlpha=o*.28;g.fillStyle='#fff';g.beginPath();g.arc(x,y,21*press,0,7);g.fill();g.globalAlpha=o*.8;g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.globalAlpha=1}
+// the same finger holding, then pulling, with every ball showing where it would go
+function showFlick(){const k=calm.matches?.6:performance.now()%3000/3000,m=clamp((k-.3)/.35,0,1),e=m*m*(3-2*m),o=clamp((.85-k)/.08,0,1);if(!o)return;fl={dx:34*e,dy:88*e};flickMarks();fl=null;finger(34*e,88*e,o,1.5-.5*Math.min(1,k/.15))}
 // a finger that shows the pull until you've taken your first shot ever
-function demo(t){const on=phase==='play'&&!paused&&run&&!run.vol&&rookie()&&canAim()&&(!pull||pull.id==='demo')&&!$('#intro').classList.contains('on');if(!on){if(pull?.id==='demo')pull=null;return}
+function demo(t){const on=phase==='play'&&!paused&&run&&(lesson?!lesson.n:!run.vol&&rookie()&&store.get('learned',0)!==1)&&canAim()&&(!pull||pull.id==='demo')&&!$('#intro').classList.contains('on');if(!on){if(pull?.id==='demo')pull=null;return}
  const k=calm.matches?.6:t%2800/2800,m=clamp((k-.12)/.45,0,1),e=m*m*(3-2*m);pull={id:'demo',dx:34*e,dy:88*e,o:Math.min(1,k/.1)*clamp((.8-k)/.08,0,1)};if(k>.8)pull.dx=pull.dy=0}
 function frame(t){
  requestAnimationFrame(frame);const raw=Math.min(.034,(t-last)/1000||0);last=t;slowly(raw);
@@ -498,7 +521,7 @@ function frame(t){
  heat=phase==='score'?heat:Math.max(phase==='play'&&b.hits?hot01():0,heat-raw*.45);tint();
  demo(t);if(live){ease=Math.min(1,ease+raw/.5);
   if(phase==='title'&&!fire&&!balls.length&&(botT-=raw)<0){botT=.7;b.n=b.hits=0;fire={a:botShot(),t:0,q:['plain','split','rubber','ghost','seek','heavy'].map(t=>({t}))};fly=0}
-  step(raw*ease*warp());
+  if(lesson)tutor();step(raw*ease*warp()*(frozen()?0:lesson?.n===1&&hold&&!b.flicked?.3:1));
   if(dirty){dirty=false;if(phase==='play')calc()}
   if(phase==='play')strip();
   if(wantPlay){wantPlay=false;if(phase==='title'){descend(1);for(const q of b.grid)if(q)q.hp=Math.min(q.hp,3)}else if(phase==='play')cashIn()}}
@@ -613,10 +636,18 @@ const txt=(s,v)=>{const e=$(s);if(e.textContent!==''+v){e.textContent=v;return e
 const pop=e=>{if(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}};
 // numbers glide to their new value
 const rolls=new WeakMap();
-function roll(e,to,pre='',ms=480){if(typeof e==='string')e=$(e);const from=e._v??to;e._v=to;cancelAnimationFrame(rolls.get(e));const set=v=>e.textContent=pre+fmt(v);
+function roll(e,to,pre='',ms=480){if(typeof e==='string')e=$(e);const from=e._v??to;e._v=to;cancelAnimationFrame(rolls.get(e));const pt=e.id==='pts',set=v=>{e.textContent=pre+(pt?big(v):fmt(v));if(pt)fitCard()};
  if(e.className.includes('sum')&&!calm.matches){}else if(calm.matches||from===to||to<from&&!pre){set(to);return}
  const t0=performance.now(),a=e.className.includes('sum')?0:from;(function f(n){const k=clamp((n-t0)/ms,0,1),v=a+(to-a)*(1-Math.pow(1-k,3));set(k<1?Math.round(v):to);if(k<1)rolls.set(e,requestAnimationFrame(f));else pop(e)})(t0)}
 const bump=(s,c)=>{const e=$(s);e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
+// the target is met: a ring closes on the board, the check draws itself, then it flies up into the score ring
+let land1=null;
+function reached(){land1?.();say('Target reached');const e=document.createElement('div'),at=boardPt(W/2,286);e.className='goal';e.style.left=at.left+'px';e.style.top=at.top+'px';
+ e.innerHTML='<i></i><svg viewBox="0 0 100 100"><circle class="bed" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="1"/><path d="M33 51.5L45 63.5L68 38.5" pathLength="1"/></svg><b>Target reached</b>';$('#fx').append(e);
+ const q=$('#ring');q.classList.add('wait');let gone=false;const end=()=>{e.remove();q.classList.remove('wait');bump('#ring','full')};
+ const go=()=>{if(gone)return;gone=true;land1=null;clearTimeout(tm);const r=q.getBoundingClientRect();if(calm.matches||!r.width||phase!=='play'&&phase!=='score'){const f=e.animate({opacity:[1,0]},{duration:200,fill:'forwards'});f.onfinish=f.oncancel=end;return}
+  e.classList.add('off');const s=e.querySelector('svg').getBoundingClientRect(),x=r.left+r.width/2-s.left-s.width/2,y=r.top+r.height/2-s.top-s.height/2;const f=e.querySelector('svg').animate([{transform:'none'},{transform:`translate(${x*.12}px,${-y*.06}px) scale(1.08)`,offset:.22,easing:'cubic-bezier(.5,0,.2,1)'},{transform:`translate(${x}px,${y}px) scale(${r.width/s.width})`}],{duration:560,easing:'ease-out',fill:'forwards'});f.onfinish=f.oncancel=end};
+ const tm=setTimeout(go,opt.quick?700:1250);land1=go}
 const boardPt=(x,y)=>{const q=cv.getBoundingClientRect();return{left:q.left+x*S,top:q.top+y*S,width:0,height:0}};
 // send something from where it happened to where it counts
 let flying=0;
@@ -633,25 +664,28 @@ function strip(){const q=fire?fire.q:[],sig=!fire?'':q.length+':'+balls.map(o=>o
 let inT=0;
 function intro(){const e=$('#intro');e.children[0].textContent=blindName(run.bi);e.children[1].textContent='Score '+fmt(b.target);const x=here().x;e.children[2].textContent=[b.boss&&bossText(),x&&TWIST[x].d].filter(Boolean).join('. ');e.classList.add('on');clearTimeout(inT);const tk=token;inT=setTimeout(()=>{e.classList.remove('on');if(tk===token&&phase==='play'&&canAim()&&!pull)hint('Pull back and let go')},b.boss&&x?3200:b.boss||x?2300:1300)}
 const short=v=>v<1e5?fmt(v):v<1e9?(v<1e6?Math.floor(v/1e3)+'K':(Math.floor(v/1e4)/100)+'M'):fmt(v);
+const big=v=>v<1e6?fmt(v):short(v);
+function fitCard(){const n=$('#pts').textContent.length*1.1+$('#cc').textContent.length+$('#mm').textContent.length,c=$('#score').classList;c.toggle('long',n>13);c.toggle('longer',n>17.5)}
 const ring=(a,z)=>{for(const[k,v]of[['#proj',a],['#bar',z]]){const q=clamp(v/b.target,0,1),e=$(k);e.style.strokeDashoffset=1-q;e.style.opacity=q<.004?0:q<1?'':1}const p=Math.floor(a/b.target*100),e=$('#pct'),t=p>=100?'ok':p+'%';$('#ring').classList.toggle('done',p>=100);if(e._t!==t){e._t=t;if(p>=100)e.innerHTML=ico('check');else e.textContent=t}};
 function calc(){pop(txt('#cc',short(b.p)));pop(txt('#mm',short(b.m)));txt('#hn',b.hits?b.hits+(b.hits===1?' hit, ':' hits, ')+b.n+' broken':'This shot');
- const now=b.score+b.p*b.m*(b.hits?1:0);if(b.hits){const e=$('#pts');cancelAnimationFrame(rolls.get(e));e._v=Math.round(now);e.textContent=e._v<1e6?fmt(e._v):short(e._v);e.classList.add('live')}ring(now,b.score);
- if(phase==='play'&&now>=b.target&&!b.won){b.won=true;hint('Target reached',1600);moment=calm.matches||opt.quick?0:.7;sfx.near();bump('#ring','full')}}
+ const now=b.score+b.p*b.m*(b.hits?1:0);if(b.hits){const e=$('#pts');cancelAnimationFrame(rolls.get(e));e._v=Math.round(now);e.textContent=big(e._v);e.classList.add('live')}fitCard();ring(now,b.score);
+ if(phase==='play'&&now>=b.target&&!b.won&&!lesson){b.won=true;moment=calm.matches||opt.quick?0:.7;sfx.near();reached()}}
 function hud(){
  if(!run||phase==='title')return;const pl=phase==='play'||phase==='score';
  txt('#bn',phase==='ending'?'You broke it down':phase==='shop'?'Shop':blindName(run.bi));
  txt('#bs',phase==='ending'?'All eight stages beaten'+(run.day?' in the daily run':' in '+inMode()):pl&&b.boss?bossText():run.floor>8?`Stage ${run.floor}, endless`:`Stage ${run.floor} of 8`+(hard(2)?', level '+run.level:''));
+ if(lesson){txt('#bn','Practice');txt('#bs',`Step ${lesson.n+1} of 3`)}
  roll('#cash',run.money,'$');
- if(b){pop(txt('#nh',b.hands-(b.out?1:0)));pop(txt('#nb',run.hp));if(!b.hits){$('#pts').classList.remove('live');roll('#pts',b.score)}txt('#tgt','of '+fmt(b.target)+' to win');ring(b.score,b.score)}
+ if(b){pop(txt('#nh',b.hands-(b.out?1:0)));pop(txt('#nb',run.hp));if(!b.hits){$('#pts').classList.remove('live');roll('#pts',b.score)}txt('#tgt','of '+(b.target<1e6?fmt(b.target)+' to win':short(b.target)));ring(b.score,b.score)}
  tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'||phase==='ending'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points for each hit × Mult for each break</p>'+(phase==='shop'?'<div class="more">'+extras()+'</div>':'');
  if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h}strip()}}
 function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 ${tone(j.id)}${j.up?' plus':''}${i===offI()?' off':''}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}">${ico(TENANT[j.id].i)}<small>${TENANT[j.id].n}${gem(j.up)}</small><em>${says(TENANT[j.id],j.up)}</em></button>`:`<div class="jk g2 none"><em>${slots()-i>1?slots()-i+' empty slots':'Empty slot'}</em></div>`}
  const e=$('#ten');e.classList.toggle('rows',slots()<6);if(e._h!==h){e._h=h;e.innerHTML=h}}
 const say=s=>{const e=$('#say');e.textContent='';setTimeout(()=>e.textContent=s,60)};
-let hT=0;function hint(s,ms){if(fast)return;if(s==='Pull back and let go'&&(run?.vol>5||b?.grid.some((q,i)=>q&&i>=7*COLS)))s='';const e=$('#hint');clearTimeout(hT);if(!s||phase==='title'){e.classList.add('hide');return}e.textContent=s;say(s);e.classList.remove('hide');if(ms)hT=setTimeout(()=>e.classList.add('hide'),ms)}
+let hT=0;function hint(s,ms){if(fast||lesson&&s)return;if(s==='Pull back and let go'&&(run?.vol>5||b?.grid.some((q,i)=>q&&i>=7*COLS)))s='';const e=$('#hint');clearTimeout(hT);if(!s||phase==='title'){e.classList.add('hide');return}e.textContent=s;say(s);e.classList.remove('hide');if(ms)hT=setTimeout(()=>e.classList.add('hide'),ms)}
 
 function setPhase(p){if(fast){phase=p;return}
- phase=p;if(run&&p!=='title'&&p!=='score')run.phase=p;
+ phase=p;if(p!=='play')land1?.();if(p==='title')lesson=null;$('#coach').classList.toggle('on',!!lesson);if(run&&p!=='title'&&p!=='score')run.phase=p;
  const scr=['select','won','shop','over','ending'].includes(p);B.className=[p==='title'?'title':'',scr?'scr':'',p==='over'?'shop ended':p==='ending'?'shop ended fin':p==='shop'||p==='select'?'shop':p==='won'?'won':'',p==='play'||p==='score'?'live':''].join(' ');
  if(scr){heat=0;tint();$('#slab').classList.remove('on');$('#intro').classList.remove('on');SCREEN[p]()}
  if(p==='title')title();
@@ -679,7 +713,7 @@ const SCREEN={
   screen(`<div class="scroll"><h2>${w.saved?'Saved by a second chance':'Round beaten'}</h2><div class="list g2">${run.pay.map((p,i)=>`<div class="row pl seq" style="--i:${i}"><div>${p[0]}</div><b class="num">$${p[1]}</b></div>`).join('')}<div class="row pl seq" style="--i:${run.pay.length}"><div><b>Total</b></div><b class="tot num" id="wt">$0</b></div></div>${w.u?`<div class="list g2 extra">${row(Object.values(HOUSE).find(h=>h.n===w.u)?.i||'ph-lock-open','tw s-mode',w.u+' unlocked','A new way to start. You’ll find it when you begin a new run','')}</div>`:''}${freshRows()}<p class="ft">You scored ${fmt(w.s)} against ${fmt(w.t)}. Interest pays $1 for every $5 you keep. Extra score pays $1 each time you beat the target again.</p></div><div id="acts"><button class="btn go" data-a="cash">Collect $${t}</button></div>`);
   const tk=token,e=$('#wt');let sum=0;e._v=0;run.pay.forEach((p,i)=>{sum+=p[1];const v=sum;setTimeout(()=>{if(tk===token&&phase==='won'){sfx.coin(i);roll(e,v,'$',200)}},620+i*230)})},
  shop(again){const s=run.shop;
-  screen(`<div class="scroll shop"><div class="hd">For sale</div><div class="list g2">${s.it.map((g,i)=>sale(g,'it'+i)).join('')}</div><div class="more"><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>sale(g,'pk'+i)).join('')}</div></div><div class="narrow"><div class="hd">Packs${upg()?' and upgrade':''}</div><div class="cards">${s.packs.map((g,i)=>card(g,'pk'+i)).join('')}${upg()?card(upg(),'perk'):''}</div></div></div>
+  screen(`<div class="scroll shop"><div class="hd">${best.life.n||best.floor||store.get('bought',0)?'For sale':'Buy something to score more'}</div><div class="list g2">${s.it.map((g,i)=>sale(g,'it'+i)).join('')}</div><div class="more"><div class="hd">Packs</div><div class="list g2">${s.packs.map((g,i)=>sale(g,'pk'+i)).join('')}</div></div><div class="narrow"><div class="hd">Packs${upg()?' and upgrade':''}</div><div class="cards">${s.packs.map((g,i)=>card(g,'pk'+i)).join('')}${upg()?card(upg(),'perk'):''}</div></div></div>
   <div id="acts"><button class="btn round glass" id="fk" data-a="deck" aria-label="Your balls, ${run.flock.length} balls">${ico('layers')}<i class="bdg num">${run.flock.length}</i></button><button class="btn glass num" data-a="roll" ${run.money<s.roll?'aria-disabled="true"':''}>${ico('dices')} $${s.roll}</button><button class="btn go" data-a="next">Next round</button></div>`,again===true);fitShop()},
  over(){const p=clamp(Math.floor(b.score/b.target*100),0,99),up=Object.values(HOUSE).find(h=>h.f>best.floor);
   screen(`<div class="scroll"><h2>${p>84?'So close':run.why}</h2><div class="list g2">${[['Reached','Stage '+run.lost],['Bricks broken',fmt(run.broke)],...run.trk?[['Tricks landed',run.trk]]:[],['Best shot',fmt(run.best)+(run.best>0&&run.best>=best.volley?', a new record':'')],...run.best<best.volley?[['Your record shot',fmt(best.volley)]]:[]].map(p=>`<div class="row pl"><div>${p[0]}</div><b class="num">${p[1]}</b></div>`).join('')}</div>${freshRows()}${bestPerks()}${run.day?`<p class="ft">Your best daily run on this day is ${Math.min(24,best.day?.d===run.day?best.day.n:beaten())} of 24 rounds.${streak()>1?` That’s ${streak()} days in a row.`:''}</p>`:up?`<p class="ft">Beat stage ${up.f} to unlock ${up.n}.</p>`:''}</div><div id="acts"><button class="btn round glass" data-a="share" aria-label="Share this run">${ico('share')}</button><button class="btn glass" data-a="home">Home</button><button class="btn go" data-a="new" data-k="${run.day?'daily':run.house}" data-l="${run.level||1}">Play again</button></div>`);
@@ -711,7 +745,7 @@ const bts=h=>`<div class="bts">${h}</div>`;
 const alertPop=(t,m)=>open(`<h3>${t}</h3><p class="lead">${m}</p>${bts('<button class="btn go" data-a="close">OK</button>')}`,{alert:1});
 function tenantPop(i){const j=run.ten[i],o=TENANT[j.id];
  open(`<div class="who"><span class="ico g2 ${tone(j.id)}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${j.up?'Special '+['common','uncommon','rare'][o.r]:['Common','Uncommon','Rare'][o.r]} perk</p></div></div><p class="lead">${says(o,j.up)}${o.st?'. '+o.st(j):''}</p>${worthText(j)}${bts(`<button class="btn" data-a="mv" data-i="${i}" data-d="-1" ${i?'':'aria-disabled="true"'}>${ico('arrow-left')} Earlier</button><button class="btn" data-a="mv" data-i="${i}" data-d="1" ${i<run.ten.length-1?'':'aria-disabled="true"'}>Later ${ico('arrow-right')}</button>`)}${bts(`<button class="btn red" data-a="sell" data-i="${i}">Sell for $${sellPrice(j)}</button>`)}`)}
-function menuPop(){open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 tn">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length} ${ico('chevron-right')}</em></button>${b&&phase==='play'?`<button class="row" data-a="tricks"><span class="ico g2 tn">${ico('ph-magic-wand')}</span><div>Tricks</div><em>${b.tricks.length} of ${Object.keys(TRICK).length} ${ico('chevron-right')}</em></button>`:''}<button class="row" data-a="help"><span class="ico g2 tn">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
+function menuPop(){if(lesson)return open(`<h3>Practice</h3><p class="lead">It takes about a minute.</p>${bts('<button class="btn" data-a="learned">Skip</button><button class="btn go" data-a="close">Resume</button>')}`);open(`<h3>Paused</h3><div class="scroll"><button class="row" data-a="deck"><span class="ico g2 tn">${ico('layers')}</span><div>Your balls</div><em>${run.flock.length} ${ico('chevron-right')}</em></button>${b&&phase==='play'?`<button class="row" data-a="tricks"><span class="ico g2 tn">${ico('ph-magic-wand')}</span><div>Tricks</div><em>${b.tricks.length} of ${Object.keys(TRICK).length} ${ico('chevron-right')}</em></button>`:''}<button class="row" data-a="help"><span class="ico g2 tn">${ico('circle-help')}</span><div>How to play</div><em>${ico('chevron-right')}</em></button><button class="row" data-a="set"><span class="ico g2 tn">${ico('gear')}</span><div>Settings</div><em>${ico('chevron-right')}</em></button></div>${bts('<button class="btn" data-a="home">Save and quit</button><button class="btn go" data-a="close">Resume</button>')}`)}
 const flip=(k,c,i,n,d)=>`<button class="row" data-a="opt" data-k="${k}" role="switch" aria-checked="${opt[k]}"><span class="ico g2 ${c}">${ico(i)}</span><div><b>${n}</b><p>${d}</p></div><i class="sw ${opt[k]?'on':''}"></i></button>`;
 function setPop(){open(`<h3>Settings</h3><div class="scroll">${flip('sound','tn','volume-2','Sound','Buttons, bricks and scoring')}${feels?flip('haptic','tn','vibrate','Haptics',ios?'Hold the board during a shot to feel every brick':'Feel buttons, your aim and the bricks'):''}${flip('shapes','tn','shapes','Color shapes','Give each brick color its own shape')}${flip('quick','tn','fast-forward','Fast scoring','Count up each shot in half the time')}<button class="row" data-a="moving"><span class="ico g2 tn">${ico('swap')}</span><div><b>Move your save</b><p>Take it to another icon or phone</p></div><em>${ico('chevron-right')}</em></button><button class="row" data-a="wipe"><span class="ico g2 tn">${ico('trash')}</span><div><b>Erase progress</b><p>Your run, unlocks, collection and records</p></div><em>${ico('chevron-right')}</em></button></div>`);if(run)back=menuPop}
 const wipePop=()=>{open(`<h3>Erase progress?</h3><p class="lead">Your run, unlocks, collection, goals and records will be gone for good. Settings stay.</p>${bts('<button class="btn" data-a="close">Cancel</button><button class="btn red" data-a="erase">Erase</button>')}`,{alert:1});back=setPop};
@@ -750,7 +784,7 @@ function levelPop(k){const o=HOUSE[k],top=lvOf(k);open(`<h3>${o.n}</h3><p class=
 function housePop(){const fs=Object.values(HOUSE).map(o=>o.f).filter(f=>f>best.floor),next=Math.min(...fs),more=cnt(fs,f=>f>next),sv=store.get('run3',null),st=streak(),d=today(),n=best.day?.d===d?best.day.n:0;open(`<h3>Choose a mode</h3>${sv?'<p class="lead">A new run replaces the one you saved.</p>':''}<div class="scroll">${row('calendar','tw s-mode','Daily run',`${HOUSE[dayHouse(d)].n} today, the same walls and shops for everyone`+(n?`. Best ${n} ${n===1?'round':'rounds'}`:'')+(st>1?`. ${st} days in a row`:''),'<button class="get" data-a="new" data-k="daily" aria-label="Start the daily run">Start</button>')}${Object.entries(HOUSE).filter(([k,o])=>best.floor>=o.f||o.f===next).map(([k,o])=>{const y=best.floor>=o.f;return row(y?o.i:'lock',y?'tw s-mode':'tn s-mode',o.n+(best.won.includes(k)?`<span class="mark" role="img" aria-label="Beaten">${ico('trophy')}</span>`:''),y?o.d+(lvOf(k)?`. Level ${lvOf(k)} beaten`:''):`Beat stage ${o.f} to unlock`,y?lvOf(k)?`<button class="get" data-a="level" data-k="${k}" aria-label="Choose a level of ${o.n}">Levels</button>`:`<button class="get" data-a="new" data-k="${k}" aria-label="Start ${o.n}">Start</button>`:'',y?'':'dimrow')}).join('')}${more?`<p class="ft">${more} more to unlock after that.</p>`:''}</div>`)}
 // the outline says what kind of thing it is, the color of a perk says how rare it is, and the icon says which one
 const KINDS=[['<i></i>','r0','Perk','Bends the scoring, until you sell it'],[face('plain'),'s-ball','Ball','Joins every shot'],['<i></i>','tw s-pack','Pack','Open it and choose one'],['<i></i>','tm s-up','Upgrade','Lasts the whole run'],['<i></i>','tw s-brick','Brick','Levels up a color, or brings out more special bricks'],['<i></i>','tm s-twist','Twist','Changes the wall for a round'],['<i></i>','tw s-goal','Goal','Something to aim for'],['<i></i>','tw s-mode','Mode','A way to start a run']];
-const helpPop=()=>open(`<h3>How to play</h3><div class="scroll">${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. All your balls follow the same line. Slide back up to cancel.'],['hourglass','Hold for slow motion','Press and hold the board while the balls are moving.'],['up-flick','Flick to change course','While you hold, pull back and let go. Every ball in the air turns that way. You get one flick a round, shown to the right of the launcher.'],['layers','Put your balls in order','Open Your balls and tap one to move it. Some balls help or copy the ones next to them, and the aim line follows the first.'],['ph-calculator','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','Split, Bomb, Homing and Lightning balls have a chance to go off every time they hit a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['ph-cards-three','Collect perks','Between rounds, buy balls and perks that bend the scoring. They score in order, so add Mult before you multiply it. Their color is their rarity. Green is common, yellow is uncommon and red is rare.']].map(r=>row(r[0],'tn',r[1],r[2],'')).join('')}<p class="hd">Tricks</p><p class="ft">Each gives ×1.5 Mult to the shot that lands it, once a round. Their icons sit to the left of the launcher and light up as you land them. Tap them to see this list.</p>${Object.values(TRICK).map(o=>row(o.i,'tn',o.n,o.d,'')).join('')}<p class="hd">Shapes</p>${KINDS.map(k=>row(...k,"")).join("")}<p class="hd">Twists</p>${Object.values(TWIST).map(o=>row(o.i,'tm s-twist',o.n,o.d,'')).join('')}<p class="hd">Special bricks</p>${Object.values(ENH).map(o=>row(o.i,'tw s-brick',o.n,o.d,'')).join('')}</div>`);
+const helpPop=()=>open(`<h3>How to play</h3><div class="scroll"><button class="row" data-a="learn"><span class="ico g2 tn">${ico('ph-play')}</span><div><b>Practice round</b><p>Learn the basics in three shots</p></div><em>${ico('chevron-right')}</em></button>${[['hand','Pull back and let go','Drag anywhere to aim, like a slingshot. All your balls follow the same line. Slide back up to cancel.'],['hourglass','Hold for slow motion','Press and hold the board while the balls are moving.'],['up-flick','Flick to change course','While you hold, pull back and let go. Every ball in the air turns that way. You get one flick a round, shown to the right of the launcher.'],['layers','Put your balls in order','Open Your balls and tap one to move it. Some balls help or copy the ones next to them, and the aim line follows the first.'],['ph-calculator','Hits are Points, breaks are Mult','They multiply when the last ball falls, so a shot that rattles around behind the wall is worth far more than a straight one.'],['zap','Some balls have powers','Split, Bomb, Homing and Lightning balls have a chance to go off every time they hit a brick.'],['heart','Hold the line','The wall drops a row after every shot. If it crosses the dashed line you lose a heart. Beating a boss heals one.'],['ph-cards-three','Collect perks','Between rounds, buy balls and perks that bend the scoring. They score in order, so add Mult before you multiply it. Their color is their rarity. Green is common, yellow is uncommon and red is rare.']].map(r=>row(r[0],'tn',r[1],r[2],'')).join('')}<p class="hd">Tricks</p><p class="ft">Each gives ×1.5 Mult to the shot that lands it, once a round. Their icons sit to the left of the launcher and light up as you land them. Tap them to see this list.</p>${Object.values(TRICK).map(o=>row(o.i,'tn',o.n,o.d,'')).join('')}<p class="hd">Shapes</p>${KINDS.map(k=>row(...k,"")).join("")}<p class="hd">Twists</p>${Object.values(TWIST).map(o=>row(o.i,'tm s-twist',o.n,o.d,'')).join('')}<p class="hd">Special bricks</p>${Object.values(ENH).map(o=>row(o.i,'tw s-brick',o.n,o.d,'')).join('')}</div>`);
 let opts=[];
 function packOpts(k){fixed('pack'+k+(run.rolls||0),()=>{
  if(k==='gym'||k==='dup'){const kind=o=>o.t+(o.d||0);opts=shuffle(run.flock.slice()).filter((o,i,l)=>k==='gym'||l.findIndex(z=>kind(z)===kind(o))===i).slice(0,4).map(o=>({t:k,o}));return}
@@ -781,7 +815,7 @@ function confetti(){if(calm.matches)return;const w=innerWidth,h=innerHeight;
 const goSelect=()=>{b=null;setPhase('select');save()};
 const lookup=l=>l==='perk'?{t:'perk',k:run.perkOffer}:l.startsWith('it')?run.shop.it[l[2]]:run.shop.packs[l[2]];
 const ACT={
- new(e){back=null;if($('#pop').classList.contains('on'))close();token++;log(run&&run.phase!=='over'?run:store.get('run3',null)?.run);newRun(e.dataset.k,+e.dataset.l||1)},level(e){levelPop(e.dataset.k)},pickh(){if(rookie()&&!store.get('run3',null)){token++;makeRun();startRound()}else housePop()},coll(e){const again=e.closest('.seg');collPop();if(again)$('#panel').classList.remove('form')},goals(){goalPop();$('#panel').classList.remove('form')},rec(){recPop();$('#panel').classList.remove('form')},share(e){share(e)},peek(e){peekPop(e.dataset.k)},
+ new(e){back=null;if($('#pop').classList.contains('on'))close();token++;log(run&&run.phase!=='over'?run:store.get('run3',null)?.run);newRun(e.dataset.k,+e.dataset.l||1)},level(e){levelPop(e.dataset.k)},pickh(){if(rookie()&&!store.get('run3',null)){if(store.get('learned',0)){token++;makeRun();startRound()}else learn()}else housePop()},learn(){learn()},learned(){learned()},coll(e){const again=e.closest('.seg');collPop();if(again)$('#panel').classList.remove('form')},goals(){goalPop();$('#panel').classList.remove('form')},rec(){recPop();$('#panel').classList.remove('form')},share(e){share(e)},peek(e){peekPop(e.dataset.k)},
  cont(){const s=store.get('run3',null);s?load(s):housePop()},
  home(){save();back=null;$('#pop').className='';paused=false;setPhase('title')},
  menu(){if(phase==='score')rush=pauseNext=true;else menuPop()},close(){if(popLock&&event?.target?.id==='scrim')return;if(run?.pack&&popLock){delete run.pack;save()}close()},
@@ -791,7 +825,7 @@ const ACT={
   if(e.isConnected&&!offer(t))codePop('','That isn’t a save from this game. Copy it again in the other icon, then paste it here.')},
  usecode(){if(!offer($('#code').value))$('#panel .lead').textContent='That isn’t a whole save. Copy it again in the other icon, then paste it here.'},
  usesave(){const o=incoming;if(!o)return;incoming=null;const B2=o.best,L=(l,t)=>Array.isArray(l)?l.filter(k=>t[k]):[];Object.assign(best,{floor:B2.floor,volley:B2.volley,seen:L(B2.seen,TENANT),goals:L(B2.goals,GOAL),won:L(B2.won,HOUSE),lvl:Object.fromEntries(Object.entries(B2.lvl||{}).filter(([k,v])=>HOUSE[k]&&Number.isInteger(v)&&v>0&&v<9)),day:isDay(B2.day)?B2.day:null,streak:isDay(B2.streak)?B2.streak:null,life:Object.fromEntries(['n','br','tr'].map(k=>[k,+B2.life?.[k]||0])),log:(Array.isArray(B2.log)?B2.log:[]).filter(r=>r&&HOUSE[r.h]&&isDay({d:r.d,n:1})&&['l','f','i','v'].every(k=>Number.isFinite(r[k]))).slice(0,10)});goals({quiet:1});store.set('best',best);for(const k in opt)if(typeof o.opt?.[k]==='boolean')opt[k]=o.opt[k];store.set('opt',opt);haptics();store.set('run3',o.run);token++;back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
- erase(){Object.assign(best,{floor:0,volley:0,seen:[],goals:[],won:[],lvl:{},day:null,life:{n:0,br:0,tr:0},log:[],streak:null});store.set('best',best);store.set('run3',null);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
+ erase(){Object.assign(best,{floor:0,volley:0,seen:[],goals:[],won:[],lvl:{},day:null,life:{n:0,br:0,tr:0},log:[],streak:null});store.set('best',best);store.set('run3',null);store.set('learned',0);store.set('bought',0);back=null;run=null;$('#pop').className='';paused=false;setPhase('title')},
  opt(e){opt[e.dataset.k]=!opt[e.dataset.k];store.set('opt',opt);e.setAttribute('aria-checked',opt[e.dataset.k]);e.querySelector('.sw').classList.toggle('on');ui[opt[e.dataset.k]?'on':'off']();if(e.dataset.k==='haptic')haptics();if(e.dataset.k==='shapes')sprites.clear()},
  raise(e){const on=!raised(run.bi);run.bet=on?run.floor*3+run.bi:null;e.setAttribute('aria-checked',on);e.querySelector('.sw').classList.toggle('on',on);$('#screen .now p').innerHTML=blindText(run.bi);ui[on?'on':'off']();save()},
  start(){startRound()},
@@ -799,7 +833,7 @@ const ACT={
  next(){goSelect()},endless(){setPhase('shop');save()},
  roll(){if(run.money<run.shop.roll)return;run.money-=run.shop.roll;run.shop.roll++;stock(false);sfx.toss();hud();SCREEN.shop();save()},
  tell(e){const g=lookup(e.dataset.l),o=good(g);open(`<div class="who"><span class="ico g2 ${o.c}">${ico(o.i)}</span><div><h3>${o.n}</h3><p>${g.t==='pack'?'Pack':'Upgrade'}, $${o.p}</p></div></div><p class="lead">${o.d}${g.t==='perk'?'. Lasts the whole run. A new one arrives each stage':''}.</p>${bts('<button class="btn" data-a="close">Done</button>')}`)},
- buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);goals();save()}},
+ buy(e){const g=lookup(e.dataset.l),from=lift(e);if(buy(g)){store.set('bought',1);if(g.t==='perk')run.perkSold=run.perkOffer+run.floor;hud();SCREEN.shop(true);if(g.t!=='pack')land(from,g.t);goals();save()}},
  tenant(e){if(phase==='over'||phase==='ending'){peekPop(run.ten[e.dataset.i].id);back=null}else if(phase!=='score')tenantPop(+e.dataset.i)},
  mv(e){const i=+e.dataset.i,z=i+ +e.dataset.d,j=run.ten;[j[i],j[z]]=[j[z],j[i]];tenants();const p=$('#panel');tenantPop(z);p.classList.remove('form');save()},
  sell(e){const j=run.ten.splice(+e.dataset.i,1)[0];run.money+=sellPrice(j);for(const t of run.ten)if(t.id==='resale')t.v+=.25;sfx.buy();close();save()},
@@ -831,8 +865,8 @@ addEventListener('keydown',e=>{if(e.target.id==='code'&&e.key!=='Escape')return;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(phase==='play'&&!$('#pop').classList.contains('on'))menuPop()}});
 
 /* ---------- saving ---------- */
-function state(){if(run?.phase==='play'&&undo&&(phase==='score'||fire||balls.length))return undo;return run&&run.phase&&run.phase!=='over'?clone({run,b:run.phase==='play'?b:null,nid}):null}
-function save(){if(fast||!run)return;const s=state();store.set('run3',s)}
+function state(){if(run?.tut)return null;if(run?.phase==='play'&&undo&&(phase==='score'||fire||balls.length))return undo;return run&&run.phase&&run.phase!=='over'?clone({run,b:run.phase==='play'?b:null,nid}):null}
+function save(){if(fast||!run||run.tut)return;const s=state();store.set('run3',s)}
 function load(s){token++;run=s.run;b=s.b;nid=s.nid;const p=run.phase;
  if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay();
   // left while a shot was in the air: the same shot goes again, so leaving is never a way to take one back
