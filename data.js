@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.22',NEWS='Boss confetti'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='2.25',NEWS='Six new tricks'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -108,7 +108,13 @@ const TRICK={
  run:{n:'Color run',i:'tr-run',d:'Break 4 bricks of one color in a row'},
  row:{n:'Clean sweep',i:'tr-row',d:'Break every brick left in a row of 5 or more'},
  air:{n:'Hang time',i:'tr-air',d:'Keep a ball in the air for 8 seconds'},
- flick:{n:'Redirect',i:'tr-flick',d:'Break 8 bricks after a flick'}};
+ flick:{n:'Redirect',i:'tr-flick',d:'Break 8 bricks after a flick'},
+ mix:{n:'No repeats',i:'tr-mix',d:'Break 8 bricks without the same color twice in a row',k:8},
+ rapid:{n:'Rapid fire',i:'tr-rapid',d:'Break 10 bricks within one second',k:10},
+ solo:{n:'Solo act',i:'tr-solo',d:'Break 6 bricks with the same ball',k:6},
+ col:{n:'Elevator',i:'tr-col',d:'Break every brick left in a column of 5 or more',k:5},
+ last:{n:'Last one standing',i:'tr-last',d:'Break 3 bricks after every other ball has fallen',k:3},
+ chain:{n:'Chain reaction',i:'tr-chain',d:'Break 4 bricks with one explosion',k:4}};
 // a perk in the shop is sometimes special: it costs $3 more and adds one of these to every shot
 const PLUS={p:{e:{p:50},d:'+50 Points'},m:{e:{m:10},d:'+10 Mult'},x:{e:{x:1.3},d:'×1.3 Mult'}};
 const BOSS={
@@ -217,7 +223,7 @@ const GOAL={
  top:{n:'Top level',i:'ph-ranking',d:'Beat level 5 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>4)},
  max:{n:'Nothing left to prove',i:'ph-star-four',d:'Beat level 8 in any mode',t:s=>Object.values(s.lvl||{}).some(v=>v>7)},
  show:{n:'Show time',i:'ph-medal',d:'Land 3 tricks in one shot',t:s=>s.got>2},
- every:{n:'Full routine',i:'ph-circles-four',d:'Land all 6 tricks in one round',t:s=>s.tricks>5},
+ every:{n:'Full routine',i:'ph-circles-four',d:'Land 7 different tricks in one round',t:s=>s.tricks>6},
  turn:{n:'Second wind',i:'ph-wind',d:'Break 15 bricks after one flick',t:s=>s.after>14},
  raise:{n:'All in',i:'ph-hand-coins',d:'Beat 5 raised rounds in one run',t:s=>s.raises>4},
  port:{n:'Round trip',i:'ph-arrows-clockwise',d:'Go through portals 6 times in one shot',t:s=>s.ports>5},
@@ -282,7 +288,10 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['Eight kinds of confetti for beating a boss, under Cosmetics','Eight new boss goals to unlock them','Copying your save or your stats says so again']],
+ [VERSION,NEWS,['Six more tricks to land: No repeats, Rapid fire, Solo act, Elevator, Last one standing and Chain reaction','The trick icons by the launcher are in two rows now','The Full routine goal asks for 7 different tricks in one round']],
+ ['2.24','Room for a video',['With a video docked at the top of an upright iPhone Duo, the board sits beside the score and is much bigger','Sheets use the full width there']],
+ ['2.23','Cleaner ball rack',['Upgraded balls wear a ring in the rack instead of a number. Tap the rack to see the damage']],
+ ['2.22','Boss confetti',['Eight kinds of confetti for beating a boss, under Cosmetics','Eight new boss goals to unlock them','Copying your save or your stats says so again']],
  ['2.21','Less to read',['Shorter wording on every screen','How interest and extra score pay is now in How to play']],
  ['2.20','Much easier on your battery',['The game does nothing at all while you think, read a menu or put it down','Shots take far less power, and look and play the same','Sound switches itself off between shots','Pulses and demonstrations settle after a few seconds']],
  ['2.19.2','Skip button fix',['You can skip the tutorial on iPhone','The trick icons next to the launcher open their list on iPhone']],

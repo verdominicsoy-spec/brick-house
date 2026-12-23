@@ -77,7 +77,7 @@ function makeRound(){
 // bullseye: one brick from the upper half of the wall is marked before each shot
 function marking(){const l=b.grid.map((q,i)=>isB(q)?(delete q.z,i):-1).filter(i=>i>=0);if(num('mark')&&l.length)fixed('mark'+(b.fired||0),()=>{b.grid[pick(l.slice(0,Math.ceil(l.length/2)))].z=1})}
 // what this shot has built so far
-function pot(){Object.assign(b,{p:0,m:1,n:0,hits:0,cols:[0,0,0,0],prev:null,match:false,streak:1,won:false,walls:0,ceil:0,ports:0,bumps:0,got:[],after:0,flicked:false,ord:0,set:false,pow:false});alt=new Map(phase!=='title'&&run?run.ten.map(j=>[j,{p:0,m:1}]):[]);b.tricks??=[];b.flicks??=run?flickMax():0;saves=0}
+function pot(){Object.assign(b,{p:0,m:1,n:0,hits:0,cols:[0,0,0,0],prev:null,match:false,streak:1,won:false,walls:0,ceil:0,ports:0,bumps:0,got:[],after:0,flicked:false,ord:0,set:false,pow:false,vary:0,when:[],lone:0,colN:null});alt=new Map(phase!=='title'&&run?run.ten.map(j=>[j,{p:0,m:1}]):[]);b.tricks??=[];b.flicks??=run?flickMax():0;saves=0}
 function startRound(){heat=0;makeRound();enterPlay();hint('');intro()}
 function enterPlay(){if(!fast)clearHome();redo=null;pot();balls=[];fire=null;pull=null;setPhase('play');paused=false;parts=[];pops=[];husks=[];hint('Pull back and let go');save();hud()}
 const cellXY=i=>[X0+(i%COLS)*(BW+GX),Y0+Math.floor(i/COLS)*(BH+GY)];
@@ -111,14 +111,14 @@ function descend(k){
  if(hurt&&run){run.hp--;run.hurt=(run.hurt||0)+1;shake=calm.matches||fast?0:9;breach=1;sfx.drop();if(!fast)bump('#hearts b','lose');hint(run.hp>0?'The wall got through. '+run.hp+(run.hp===1?' heart left':' hearts left'):'',2200)}}
 const canAim=()=>phase==='play'&&b.aim==null&&!paused&&!fire&&!balls.length;
 const aimed=()=>pull&&Math.hypot(pull.dx,pull.dy)>26&&pull.dy>4;
-const near2=a=>b.lastA!=null&&Math.abs(a-b.lastA)<.2, rowCount=()=>Array.from({length:ROWS},(_,r)=>cnt(b.grid.slice(r*COLS,r*COLS+COLS),isB));
+const near2=a=>b.lastA!=null&&Math.abs(a-b.lastA)<.2, rowCount=()=>Array.from({length:ROWS},(_,r)=>cnt(b.grid.slice(r*COLS,r*COLS+COLS),isB)), colCount=()=>Array.from({length:COLS},(_,c)=>cnt(b.grid,(q,i)=>i%COLS===c&&isB(q)));
 const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
 function shoot(a){rouse();
  let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.filter((o,i)=>i%3<2);
  for(let k=ups('twin',[2,3,4]);k--;)q.push({t:'plain',d:0});
  // who goes before whom matters: a mirror copies the ball ahead of it, a coach helps the two behind it
  q.forEach((o,i)=>{if(o.t==='mirror')q[i]=i?{...q[i-1],d:(q[i-1].d||0)+(o.d||0)}:{...o,t:'plain'}});q.forEach((o,i)=>{if(o.t==='coach')for(const z of[q[i+1],q[i+2]])if(z)z.d=(z.d||0)+3});
- q=q.map((o,k)=>({...o,k}));if(!fast)clearHome();pot();b.rowN=rowCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
+ q=q.map((o,k)=>({...o,k}));if(!fast)clearHome();pot();b.rowN=rowCount();b.colN=colCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
 
 // Flicks. Hold the board while the balls fly, pull back, let go, and every ball in the air turns that way.
 let fl=null;const FLICK=30,flAim=()=>fl&&b.flicks>0&&balls.length&&Math.hypot(fl.dx,fl.dy)>FLICK?Math.atan2(-fl.dx,fl.dy):null;
@@ -143,6 +143,9 @@ function add(r,by){if(!r)return'';score(r,by);if(r.$){run.money+=r.$}return r.p?
 function scoreBrick(c,x,y){
  b.n++;b.match=!!b.prev&&b.prev.s===c.s;b.streak=b.match?b.streak+1:1;b.prev={s:c.s};b.cols[c.s]++;b.set=false;if(c.s===b.ord){b.ord=(b.ord+1)%4;b.set=!b.ord}
  if(b.streak===4)trick('run',x,y-26);if(b.flicked&&++b.after===8)trick('flick',x,y-26);
+ b.vary=b.match?1:b.vary+1;if(b.vary===TRICK.mix.k)trick('mix',x,y-26);
+ b.when=[...b.when,fly].slice(-TRICK.rapid.k);if(b.when.length===TRICK.rapid.k&&fly-b.when[0]<=1)trick('rapid',x,y-26);
+ if(run.flock.length>1&&fire&&!fire.q.length&&cnt(balls,o=>!o.dead)===1&&++b.lone===TRICK.last.k)trick('last',x,y-26);
  if(dud(c)){popup('Nothing',x,y,0);return}
  const e={...ctx(),set:b.set,col:Math.round((x-BW/2-X0)/(BW+GX)),row:Math.round((y-BH/2-Y0)/(BH+GY))},say=(r,t)=>{const s=add(r,run.ten[t]);if(!s||fast)return;if(t!=null){kick(t);badge(t,r)}if(t==null||r.x)popup(s,x,y+(t==null?0:16),r.x||r.$?2:1)};
  for(let k=b.n%5===0?1+real().reduce((s,[i,t])=>s+(t.id==='echo'?1+lvl(run.ten[i]):0),0):1;k--;){
@@ -297,18 +300,19 @@ function hurt(i,o,d,blast){
  if(q.e==='m'&&balls.length<40){const a=rnd()*6.28;balls.push({...mkBall({t:'plain'},a),x:x+BW/2,y:y+BH/2,kid:true})}
  let boom=q.e==='b',pop6=false;
  if(phase==='title')b.n++;
- else{scoreBrick(q,x+BW/2,y+BH/2);run.broke++;
+ else{scoreBrick(q,x+BW/2,y+BH/2);run.broke++;if(o&&!o.kid&&(o.brk=(o.brk||0)+1)===TRICK.solo.k)trick('solo',o.x,o.y);
   if(o?.t==='gold'&&!o.paid){o.paid=1;run.money++;popup('+$1',x+BW/2,y-6,2)}
   if(rnd()<ups('tip',[.08,.12,.16])){run.money++;popup('+$1',x+BW/2,y-6,2);if(!fast)kick(run.ten.findIndex(t=>t.id==='tip'))}
   if(o?.t==='grow'&&!o.kid){const f=run.flock.find(z=>z.id===o.id);if(f&&(f.v=(f.v||0)+1)%10===0){f.d=(f.d||0)+1;o.d++;popup('+1 damage',x+BW/2,y-6,2)}}
   for(const t of live()){if(t.id==='wreck')t.v++;if(t.id==='cap'&&!blast&&++t.v%[6,5,4][lvl(t)-1]===0)boom=pop6=true}} // bricks lost to an explosion don't count, or it feeds itself
  if(boom)blow(x+BW/2,y+BH/2,62,(pop6&&q.e!=='b'?1:3)+(run?.floor||1));
- {const r=Math.floor(i/COLS);if(b.rowN?.[r]>4&&!b.grid.slice(r*COLS,r*COLS+COLS).some(isB)){b.rowN[r]=0;trick('row',W/2,y+BH/2)}}
- if(!b.grid.some(isB)){if(phase!=='title'){score({x:2});b.clear=true;popup('Wall cleared ×2',W/2,150,2)}fixed('clear'+(b.fired||0),()=>{for(let r=0;r<4;r++)fillRow(r)});b.rowN=null}
+ {const r=Math.floor(i/COLS);if(b.rowN?.[r]>4&&!b.grid.slice(r*COLS,r*COLS+COLS).some(isB)){b.rowN[r]=0;trick('row',W/2,y+BH/2)}
+  const c=i%COLS;if(b.colN?.[c]>=TRICK.col.k&&!b.grid.some((q,j)=>j%COLS===c&&isB(q))){b.colN[c]=0;trick('col',x+BW/2,200)}}
+ if(!b.grid.some(isB)){if(phase!=='title'){score({x:2});b.clear=true;popup('Wall cleared ×2',W/2,150,2)}fixed('clear'+(b.fired||0),()=>{for(let r=0;r<4;r++)fillRow(r)});b.rowN=b.colN=null}
  return true}
 const shards=(x,y,s,n,vx)=>{if(!calm.matches&&parts.length<150)parts.push(...bits(x,y,s,n,vx))};
 function blow(x,y,rr,d){if(has('blast')){rr*=topOf('blast',[1.35,1.55,1.75]);d+=topOf('blast',[2,3,4])}if(!fast){sfx.boom();shake=calm.matches?0:Math.max(shake,6);rings.push({x,y,r:rr,l:1})}
- b.grid.forEach((q,i)=>{if(!q)return;const[a,c]=cellXY(i),nx=clamp(x,a,a+BW),ny=clamp(y,c,c+BH);if(Math.hypot(nx-x,ny-y)<rr)hurt(i,null,d,true)})}
+ const n=b.n;b.grid.forEach((q,i)=>{if(!q)return;const[a,c]=cellXY(i),nx=clamp(x,a,a+BW),ny=clamp(y,c,c+BH);if(Math.hypot(nx-x,ny-y)<rr)hurt(i,null,d,true)});if(b.n-n>=TRICK.chain.k)trick('chain',x,y)}
 let dirty=false,bolts=[],rings=[],husks=[],gust=0;
 function near(o,skip){let bd=1e9,t=null;b.grid.forEach((q,i)=>{if(!isB(q)||i===skip||o.gonner?.has(i))return;const[x,y]=cellXY(i),dx=x+BW/2-o.x,dy=y+BH/2-o.y,d=dx*dx+dy*dy;if(d<bd){bd=d;t=[dx,dy]}});return t}
 // a giant ball hurts everything it is touching, not just the brick it bounced off
@@ -614,19 +618,19 @@ function draw(dt){
 function wipe(i,x,y){cells[i]=undefined;wg.clearRect(x-GX/2,y-GY/2,BW+GX,BH+GY)}
 
 // flicks left sit beside the launcher, and while you pull back every ball shows where it would go
-// the six trick icons, drawn once per size
+// the trick icons, drawn once per size
 let trickArt=null;
-function trickIcons(){const px=Math.ceil(18*S*DPR);if(trickArt?.px===px)return trickArt;trickArt={px};for(const k in TRICK){const s=document.querySelector('#i-'+TRICK[k].i).innerHTML;for(const[n,c]of[['off','#ecebe6'],['on','#b3d7b5']]){const i=new Image;i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${px}" height="${px}" fill="${c}" color="${c}">${s}</svg>`);i.onload=()=>{const q=document.createElement('canvas');q.width=q.height=px;q.getContext('2d').drawImage(i,0,0,px,px);if(trickArt?.px===px){trickArt[k+n]=q;trickArt.n=(trickArt.n||0)+1;if(paused&&trickArt.n===12&&phase==='play')draw(0);rouse()}}}}return trickArt}
+function trickIcons(){const px=Math.ceil(18*S*DPR);if(trickArt?.px===px)return trickArt;trickArt={px};for(const k in TRICK){const s=document.querySelector('#i-'+TRICK[k].i).innerHTML;for(const[n,c]of[['off','#ecebe6'],['on','#b3d7b5']]){const i=new Image;i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="${px}" height="${px}" fill="${c}" color="${c}">${s}</svg>`);i.onload=()=>{const q=document.createElement('canvas');q.width=q.height=px;q.getContext('2d').drawImage(i,0,0,px,px);if(trickArt?.px===px){trickArt[k+n]=q;trickArt.n=(trickArt.n||0)+1;if(paused&&trickArt.n===2*Object.keys(TRICK).length&&phase==='play')draw(0);rouse()}}}}return trickArt}
 const tricky=()=>best.floor>0||best.life.tr>0||!!run&&(run.floor>1||run.trk>0||b.tricks.length>0); // not until they'd mean something to you
-// They sit left of the launcher. Tapping them opens the list, dragging from them still aims. For the first three rounds their names go by, one after another
-const TX=i=>LX-60-(5-i)*26;let walk=null,named=store.get('named',0),tkAt='';
+// They sit left of the launcher in two rows. Tapping them opens the list, dragging from them still aims. For the first four rounds their names go by, a row at a time
+const TX=i=>LX-60-(5-i%6)*26,TY=i=>LY+(i<6?-21:3);let walk=null,named=store.get('named',0),tkAt='';
 function trickMarks(){const e=tkE,on=!lesson&&tricky()&&(phase==='play'||phase==='score')&&!!run&&!boss('tied'),tap=on&&phase==='play'&&canAim();if(e.hidden===tap)e.hidden=!tap;if(!on)return;
- if(laid!==tkAt){tkAt=laid;const h=Math.max(46,24*S);e.style.cssText=`left:${pane.offsetLeft+(TX(0)-7)*S}px;top:${pane.offsetTop+LY*S-h/2}px;width:${(TX(5)-TX(0)+32)*S}px;height:${h}px`}
+ if(laid!==tkAt){tkAt=laid;const h=Math.max(46,52*S);e.style.cssText=`left:${pane.offsetLeft+(TX(0)-7)*S}px;top:${pane.offsetTop+LY*S-h/2}px;width:${(TX(5)-TX(0)+32)*S}px;height:${h}px`}
  const art=trickIcons(),dim=pull&&aimed()?.35:1,ks=Object.keys(TRICK);
- if(named<3&&tap&&!b.fired&&walk?.b!==b&&!pull&&!$('#intro').classList.contains('on')){walk={b,t:time};store.set('named',++named)}
- const n=walk?.b===b&&!b.fired&&tap&&!(pull&&aimed())?Math.floor((time-walk.t-.3)/1.1):-1;
- return{key:[b.tricks.join(),n,dim,art.n,art.px].join(),paint(){ks.forEach((k,i)=>{const got=b.tricks.includes(k),m=art[k+(got?'on':'off')];if(!m)return;g.globalAlpha=(got||i===n?1:.5)*dim;g.drawImage(m,TX(i),LY-9,18,18)});g.globalAlpha=1},say(){
- if(n>=0&&n<6){const f=(time-walk.t-.3)/1.1-n,s=TRICK[ks[n]].n;g.font='600 14px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif';const w=g.measureText(s).width+22,x=clamp(TX(n)+9-w/2,8,W-w-8);g.globalAlpha=Math.min(1,f*7,(1-f)*7);g2(g,x,LY-45,w,27,13);g.fillStyle='#3a3a40';g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x+w/2,LY-31);g.globalAlpha=1}}}}
+ if(named<4&&tap&&!b.fired&&walk?.b!==b&&!pull&&!$('#intro').classList.contains('on')){walk={b,t:time,o:named%2*6};store.set('named',++named)}
+ const n=walk?.b===b&&!b.fired&&tap&&!(pull&&aimed())?(k=>k>=0&&k<6?walk.o+k:-1)(Math.floor((time-walk.t-.3)/1.1)):-1;
+ return{key:[b.tricks.join(),n,dim,art.n,art.px].join(),paint(){ks.forEach((k,i)=>{const got=b.tricks.includes(k),m=art[k+(got?'on':'off')];if(!m)return;g.globalAlpha=(got||i===n?1:.5)*dim;g.drawImage(m,TX(i),TY(i),18,18)});g.globalAlpha=1},say(){
+ if(n>=0){const f=(time-walk.t-.3)/1.1-n%6,s=TRICK[ks[n]].n;g.font='600 14px ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif';const w=g.measureText(s).width+22,x=clamp(TX(n)+9-w/2,8,W-w-8);g.globalAlpha=Math.min(1,f*7,(1-f)*7);g2(g,x,LY-57,w,27,13);g.fillStyle='#3a3a40';g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x+w/2,LY-43);g.globalAlpha=1}}}}
 const TURN=new Path2D('M60 196A84 84 0 1 1 196 172M232 132L196 176L150 142');
 function flickMarks(){const a=flAim();if(a!=null){g.fillStyle='#fff';for(const o of balls)for(let k=1;k<6;k++){g.globalAlpha=1-k*.15;g.beginPath();g.arc(o.x+Math.sin(a)*(o.r+k*12),o.y-Math.cos(a)*(o.r+k*12),3-k*.3,0,7);g.fill()}g.globalAlpha=1}}
 // one tapered shape along the path, so the smear is even from end to end
@@ -829,7 +833,8 @@ if(ios)new MutationObserver(l=>{if(!due&&l.some(m=>[...m.addedNodes].some(e=>e.n
 /* ---------- interface ---------- */
 // a ball big enough to carry the sign of its power
 const face=t=>`<i class="orb face" style="--c:${BALL[t].c}">${BALL[t].i?ico(BALL[t].i):''}</i>`;
-const dot=(o,c='')=>`<i class="orb ${c}${o.t==='plain'&&!o.d&&wear.ball?' me':''}" style="--c:${BALL[o.t].c}">${o.d?'+'+o.d:''}</i>`;
+// in the rack an upgraded ball wears a ring, as its number doesn't fit there. The list of balls has room to say it
+const dot=(o,rack)=>`<i class="orb${o.t==='plain'&&(rack||!o.d)&&wear.ball?' me':''}${rack&&o.d?' plus':''}" style="--c:${BALL[o.t].c}">${o.d&&!rack?'+'+o.d:''}</i>`;
 const txt=(s,v)=>{const e=$(s);if(e.textContent!==''+v){e.textContent=v;return e}};
 const pop=e=>{if(e)again(e,'pop')};
 // numbers glide to their new value
@@ -889,7 +894,7 @@ function hud(){
  roll('#cash',run.money,'$');
  if(b){pop(txt('#nh',b.hands-(b.out?1:0)));pop(txt('#nb',run.hp));if(!b.hits){$('#pts').classList.remove('live');roll('#pts',b.score)}txt('#tgt','of '+(b.target<1e6?fmt(b.target)+' to win':short(b.target)));ring(b.score,b.score)}
  tenants();if(B.classList.contains('scr'))$('#lv').innerHTML=phase==='over'||phase==='ending'?'':'<p class="hd">Bricks</p><section class="list g2">'+COL.map((c,i)=>`<div><i class="g2 k${i}"></i><span>${c.n}<em>Level ${run.lv[i]+1}</em></span><b class="num">${lvP(i)} × ${lvM(i)}</b></div>`).join('')+'</section><p class="ft">Points per hit × Mult per break</p>'+(phase==='shop'?'<div class="more">'+extras()+'</div>':'');
- if(pl){calc();const h=run.flock.map(o=>dot(o)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h;stripSig='?'}strip()}}
+ if(pl){calc();const h=run.flock.map(o=>dot(o,true)).join('');const f=$('#bank');if(f._h!==h){f._h=h;f.innerHTML=h;stripSig='?'}strip()}}
 function tenants(){let h='';for(let i=0;i<slots();i++){const j=run.ten[i];h+=j?`<button class="jk g2 ${tone(j.id)}${j.up?' plus':''}${i===offI()?' off':''}" data-a="tenant" data-i="${i}" aria-label="${TENANT[j.id].n}${lvl(j)>1?', level '+lvl(j):''}">${ico(face1(j.id,lvl(j)))}<small>${TENANT[j.id].n}${gem(j.up)}${lvl(j)>1?`<span class="lvn">Level ${lvl(j)}</span>`:''}</small><em>${says(TENANT[j.id],j.up,lvl(j))}</em>${lvl(j)>1?`<i class="pip">${'<s></s>'.repeat(lvl(j))}</i>`:''}${phase==='shop'&&upCost(j)&&run.money>=upCost(j)?`<i class="can">${ico('ph-arrow-fat-up')}</i>`:''}</button>`:`<div class="jk g2 none"><em>${slots()-i>1?slots()-i+' empty slots':'Empty slot'}</em></div>`}
  const e=$('#ten');e.classList.toggle('rows',slots()<6);if(e._h!==h){e._h=h;e.innerHTML=h}}
 const say=s=>{const e=$('#say');e.textContent='';setTimeout(()=>e.textContent=s,60)};

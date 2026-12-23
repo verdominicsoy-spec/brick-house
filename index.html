@@ -43,7 +43,7 @@ canvas{position:absolute;display:block}
 #bank{justify-self:center;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:150px;max-width:100%;border-radius:19px;padding:0 18px;position:relative}
 #bank::after{content:"";position:absolute;inset:-4px 0 -6px}
 .orb{width:20px;height:20px;border-radius:50%;flex:0 1 20px;aspect-ratio:1;background:radial-gradient(circle at 40% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 58%),radial-gradient(circle at 50% 36%,transparent 52%,rgba(0,0,0,.24)),var(--c);display:grid;place-items:center;font:800 11px/1 var(--round);color:#000;transition:transform .34s var(--spring),opacity .2s,filter .2s}
-#bank .orb{height:auto}.ico .orb{width:26px;height:26px}
+#bank .orb{height:auto}.orb.plus{outline:var(--rw,1.5px) solid rgba(255,255,255,.85);outline-offset:var(--ro,1.5px)}#bank:has(.orb:nth-child(11)){--rw:1px;--ro:1px}#bank:has(.orb:nth-child(23)){--ro:0px}.ico .orb{width:26px;height:26px}
 .orb.out{transform:scale(.4);opacity:.9}.orb.home{position:absolute;left:0;top:0;transition:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}.orb.in{animation:orbin .34s var(--spring)}.orb.in2{animation:orbin2 .34s var(--spring)}@keyframes orbin2{0%{transform:scale(.8)}35%{transform:scale(1.28)}100%{transform:none}}@keyframes orbin{0%{transform:scale(.8)}35%{transform:scale(1.28)}100%{transform:none}}.orb.back{transform:scale(.62);opacity:.3;filter:grayscale(1)}
 .strip{display:grid;grid-template-columns:repeat(8,24px);gap:9px}.strip .orb{width:24px;height:24px}
 /* a haptic cover fills its button, so every button has to be a frame for it */
@@ -188,7 +188,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .tell{flex:1;width:100%;display:flex;flex-direction:column;align-items:center}.card b{font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.2;margin-top:6px}.card p{font-size:12px;line-height:1.25;color:var(--dim);margin-top:2px;text-wrap:balance}
 .card .get{height:30px;width:100%;max-width:90px}.card em{font-style:normal;color:var(--dim);line-height:30px}.card.gone .tell{opacity:.4}
 .scroll.shop .narrow .hd,.scroll.shop.tight .hd{padding-top:12px;padding-bottom:6px}.tight .card p{display:none}.tighter .hd{display:none}.scroll.shop.tighter .cards{margin-top:8px}.tighter .card{padding:8px;gap:6px}.tighter .card b{margin-top:4px}.tighter .card .ico{width:40px;height:40px}
-@media not all and (min-width:640px) and (min-aspect-ratio:1/1){.scroll.shop .row{padding:7px 14px;min-height:56px}.scroll.shop.tight .row p{font-size:13px;line-height:1.25}.scroll.shop.tight .row{padding:5px 14px}#screen .scroll.shop.fits{padding-bottom:0;overflow:hidden}}
+@media not all and (min-width:560px) and (min-aspect-ratio:1/1){.scroll.shop .row{padding:7px 14px;min-height:56px}.scroll.shop.tight .row p{font-size:13px;line-height:1.25}.scroll.shop.tight .row{padding:5px 14px}#screen .scroll.shop.fits{padding-bottom:0;overflow:hidden}}
 .ft{font-size:13px;line-height:1.35;color:var(--dim);padding:8px 16px 0}
 .list{background:var(--card);--r:26px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:60px;position:relative;width:100%;text-align:left}
@@ -221,7 +221,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #home .row,#home .rank{min-height:0;padding-top:0;padding-bottom:0}#home .rank{margin:0;background:none;border-radius:0;box-shadow:none;width:100%;position:relative}#home .rank::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:.5px;background:var(--hair)}
 #home .row b{font-size:17px}#home [data-a].new .ico::after{content:"";position:absolute;width:11px;height:11px;border-radius:50%;background:var(--blue);inset:-3px -3px auto auto}#home .ico{position:relative}
 #home .hero0{width:100%;height:100%;max-height:440px;padding:4% 3%;display:block}
-@media(min-width:640px) and (min-aspect-ratio:1/1){.title #home{align-items:center}}@container (max-height:265px){#home .rank p:last-child{display:none}#home .row p{font-size:13px}#home .ico{zoom:.85}}
+@media(min-width:560px) and (min-aspect-ratio:1/1){.title #home{align-items:center}}@container (max-height:265px){#home .rank p:last-child{display:none}#home .row p{font-size:13px}#home .ico{zoom:.85}}
 #title{display:none}
 .title #hud>:not(#title){display:none}
 .title #title{display:flex;flex-direction:column;gap:12px;padding:10px 4px 6px}
@@ -261,7 +261,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #pop.bye #panel.alert{transform:scale(.96)!important;opacity:0;transition:.18s}
 
 /* open Duo and other wide screens: the crease falls in the gutter */
-@media(min-width:640px) and (min-aspect-ratio:1/1){
+@media(min-width:560px) and (min-aspect-ratio:1/1){
 #app{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:28px;padding:calc(var(--st) + 16px) calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px);max-width:1180px;margin:auto}
 #hud{align-content:start;gap:14px}
 #blind b{font-size:26px}#cash{font-size:26px}
@@ -285,7 +285,7 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 #lv section div+div::before{content:"";position:absolute;top:0;left:18px;right:18px;height:.5px;background:var(--hair)}
 #lv section i{width:34px;height:20px;--r:6px;background:linear-gradient(var(--a),var(--z))}#lv section span{flex:1}#lv section em{font-style:normal;color:var(--dim);margin-left:8px}
 }
-@media(min-width:640px) and (max-width:840px) and (min-aspect-ratio:1/1){#blind b{font-size:18px!important}#top{gap:9px}#stats{gap:9px}#stats b{font-size:18px}#cash{font-size:20px}}
+@media(min-width:560px) and (max-width:840px) and (min-aspect-ratio:1/1){#blind b{font-size:18px!important}#top{gap:9px}#stats{gap:9px}#stats b{font-size:18px}#cash{font-size:20px}}
 /* An installed app can launch shorter than the screen. iOS grows it to fit once the page itself is as tall as the screen,
    so the page asks for the full height while the app only ever fills what is really visible. Never size #app past that:
    anything beyond it is cut off. .short is the app still waiting for the extra height, when the home bar is out of its way. */
@@ -314,10 +314,10 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 :is(.live,.ended) #ten .jk:is(.r0,.r1,.r2){box-shadow:none;color:var(--ink)}:is(.live,.ended) #ten .jk:is(.r0,.r1,.r2)>svg{box-shadow:inset 0 0 0 1px var(--rim)}
 :is(.live,.ended) .rows .jk:is(.hit,.hit2){animation:none}:is(.live,.ended) .rows .jk.hit>svg{animation:jhit .42s var(--spring)}:is(.live,.ended) .rows .jk.hit2>svg{animation:jhit2 .42s var(--spring)}
 }
-@media(min-width:640px) and (min-aspect-ratio:1/1) and (max-height:540px){#hud{gap:8px}#score{padding:10px 14px;gap:6px 12px}#ring{width:60px;height:60px}#pct{font-size:14px}#pts{font-size:28px}#tgt{font-size:13px}#calc{padding-top:6px}#cm{font-size:24px}.jk{flex:0 1 48px;--r:13px;font-size:26px}#lv{display:none!important}.scr:not(.won) #blind b,#blind b{font-size:22px}#title h1{font-size:54px}#title p{font-size:17px}h2{font-size:28px}}
+@media(min-width:560px) and (min-aspect-ratio:1/1) and (max-height:540px){#hud{gap:8px}#score{padding:10px 14px;gap:6px 12px}#ring{width:60px;height:60px}#pct{font-size:14px}#pts{font-size:28px}#tgt{font-size:13px}#calc{padding-top:6px}#cm{font-size:24px}.jk{flex:0 1 48px;--r:13px;font-size:26px}#lv{display:none!important}.scr:not(.won) #blind b,#blind b{font-size:22px}#title h1{font-size:54px}#title p{font-size:17px}h2{font-size:28px}}
 .scr #calc,.scr #stats{display:none}
 .shop #score{display:none}.ended #score{display:grid}.fin #score,.fin #cash{display:none}
-#tgt{white-space:nowrap}#score.long #cm{font-size:18px;gap:5px}#score.long #pts{font-size:22px}#score.longer #cm{font-size:15px;gap:4px}#score.longer #cm div{min-width:0}#score.longer #pts{font-size:19px}@media(min-width:640px) and (min-aspect-ratio:1/1){#score.long #cm,#score.longer #cm{font-size:24px}#score.long #pts{font-size:32px}#score.longer #pts{font-size:27px}}
+#tgt{white-space:nowrap}#score.long #cm{font-size:18px;gap:5px}#score.long #pts{font-size:22px}#score.longer #cm{font-size:15px;gap:4px}#score.longer #cm div{min-width:0}#score.longer #pts{font-size:19px}@media(min-width:560px) and (min-aspect-ratio:1/1){#score.long #cm,#score.longer #cm{font-size:24px}#score.long #pts{font-size:32px}#score.longer #pts{font-size:27px}}
 #pts{transition:color .3s}#pts.live{color:rgba(255,255,255,.66)}
 .list.gap{margin-top:14px}.ico.maps{width:76px;height:56px;--r:13px;background:rgba(255,255,255,.04)}.map{width:62px;height:auto;display:block}.row:has(.maps)+.row::before{left:102px}.row.now .maps{box-shadow:inset 0 0 0 1.5px rgba(176,212,177,.75)}
 .hero{background:var(--card);--r:26px;padding:16px 20px 18px;margin-bottom:12px}.hero span{color:var(--dim);font-size:15px}#screen .hero b{display:block;opacity:1;scale:1;font-size:56px;line-height:1.05;letter-spacing:-.02em}
@@ -344,12 +344,26 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 .rail #acts .go{max-width:none}
 .rail #score{padding-right:12px;gap:10px}.rail #pts{font-size:24px}.rail #cm{font-size:21px;gap:6px}.rail #cm div{min-width:40px}
 :is(.live,.ended) .jk .pip{display:none}
-@media not all and (min-width:640px) and (min-aspect-ratio:1/1){.live .jk .pip,.ended .jk .pip{display:flex}#ten .jk{flex:1 1 0;aspect-ratio:auto;height:50px}
+@media not all and (min-width:560px) and (min-aspect-ratio:1/1){.live .jk .pip,.ended .jk .pip{display:flex}#ten .jk{flex:1 1 0;aspect-ratio:auto;height:50px}
 .rail #title #tb{position:fixed;left:calc(var(--sl) + 14px);right:calc(var(--sr) + 4px);bottom:calc(var(--sb) + 12px);margin:0;flex-wrap:nowrap;z-index:3}.rail.left #title #tb{left:calc(var(--sl) + 4px);right:calc(var(--sr) + 14px)}.rail #title #tb .btn:not(.round){max-width:none}.rail .title #stage{padding-bottom:62px}.rail #pop{padding-right:calc(var(--sr) + 4px)}.rail.left #pop{padding-right:8px;padding-left:calc(var(--sl) + 4px)}}
-@media(min-width:640px) and (min-aspect-ratio:1/1){.rail{--rt:200px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail #app{grid-template-columns:minmax(0,1fr) min(47vw,(var(--ah,100vh) - 32px)*.79)}.rail #app{max-width:none}.rail #panel:not(.alert){width:calc(100vw - var(--sl) - var(--sr) - 48px - min(47vw,(var(--ah,100vh) - 32px)*.79))}.rail #title h1{font-size:clamp(56px,9vw,100px);white-space:normal}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
+@media(min-width:560px) and (min-aspect-ratio:1/1){.rail{--rt:200px;--rb:calc(var(--sb) + 16px + var(--rx))}.rail #app{grid-template-columns:minmax(0,1fr) min(47vw,(var(--ah,100vh) - 32px)*.79)}.rail #app{max-width:none}.rail #panel:not(.alert){width:calc(100vw - var(--sl) - var(--sr) - 48px - min(47vw,(var(--ah,100vh) - 32px)*.79))}.rail #title h1{font-size:clamp(56px,9vw,100px);white-space:normal}.rail #top{min-height:48px}.rail #blind b{font-size:32px!important}.rail #cash{font-size:30px}.rail #blind span{font-size:15px}.rail #score{padding:18px 18px 16px;gap:14px 16px}.rail #ring{width:92px;height:92px}.rail #pts{font-size:40px}.rail #cm{font-size:34px}}
 @media(max-height:640px){.rail #bank:has(.orb:nth-child(7)):not(:has(.orb:nth-child(11))){display:grid;justify-content:center;grid-template-columns:repeat(2,12px);gap:5px 6px}.rail #bank:has(.orb:nth-child(7)):not(:has(.orb:nth-child(11))) .orb{width:12px;height:12px}}
 @media(max-height:600px){.rail #stats span{display:none}.rail #bank{max-height:calc(100% - var(--rt) - 188px - var(--rb))}}
 @media(min-width:841px) and (min-aspect-ratio:1/1) and (min-height:560px) and (max-height:620px){.rail #score{padding:13px 18px 11px;gap:10px 16px}.rail #ring{width:78px;height:78px}.rail #pct{font-size:20px}.rail #calc{padding-top:8px}.rail :is(.live,.ended) #ten.rows{grid-auto-rows:minmax(44px,55px);padding:2px 0}.rail :is(.live,.ended) .rows .jk em{line-height:1.2}}
+/* a video docked across the top of an upright Duo leaves a short, wide window. The board takes what height there is, the rest stacks beside it, and sheets use the full width */
+@media(min-width:560px) and (max-width:639.98px) and (min-aspect-ratio:1/1){
+#app,.rail #app{grid-template-columns:minmax(0,1fr) min((100vw - var(--sl) - var(--sr))*.57,(var(--ah,100vh) - 74px)*.79);gap:16px;padding:calc(var(--st) + 12px) calc(var(--sr) + 14px) calc(var(--sb) + 12px) calc(var(--sl) + 14px)}
+.rail #app{padding-right:calc(var(--sr) + 4px)}.rail.left #app{padding-right:calc(var(--sr) + 14px);padding-left:calc(var(--sl) + 4px)}
+#top{flex-wrap:wrap;gap:10px}#blind{flex:1 1 60px}html:not(.rail) #stats{order:1;flex:1 0 100%;justify-content:space-around;background:var(--card);border-radius:18px;padding:8px 0}
+#blind b,.rail #blind b,.scr:not(.won) #blind b{font-size:22px!important}#cash,.rail #cash{font-size:22px}
+#score,.rail #score{padding:12px 14px;gap:10px 12px}#ring,.rail #ring{width:58px;height:58px}#pct,.rail #pct{font-size:14px}
+#pts,.rail #pts,#score.long #pts,#score.longer #pts{font-size:26px}#score.longer #pts{font-size:21px}#tgt{font-size:13px}
+#calc{padding-top:8px}#cm,.rail #cm{font-size:26px}#score.long #cm,#score.longer #cm{font-size:19px}
+#ten{display:grid;grid-template-columns:repeat(5,minmax(0,46px));gap:7px}.jk{--r:12px;font-size:22px}
+#lv section div{padding:0 14px;gap:10px}#lv section em{display:block;margin:0;font-size:13px;line-height:1.2}
+.title #title{padding:4px}#title h1,.rail #title h1{font-size:46px}
+#pop:not(:has(.alert)){justify-items:center;padding:calc(var(--st) + 12px) calc(var(--sr) + 8px) calc(var(--sb) + 12px) calc(var(--sl) + 8px)}#panel:not(.alert),.rail #panel:not(.alert){width:min(100%,520px)}
+}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){:root{--glass:#2a2a30;--blur:none;--dim:#c9c9d0;--card:#1f1f24;--hair:rgba(255,255,255,.35)}#panel,#acts .glass{--glass:#232329;--blur:none}#scrim{background:rgba(0,0,0,.75)}body::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.15s!important;animation-delay:0s!important;animation-name:fade!important;transition:opacity .15s!important}}
 </style>
@@ -583,6 +597,12 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <symbol id="i-tr-row" viewBox="0 0 256 256"><path d="M32.8 24h26.4a16.8 16.8 0 0 1 16.8 16.8v22.4a16.8 16.8 0 0 1 -16.8 16.8h-26.4a16.8 16.8 0 0 1 -16.8 -16.8v-22.4a16.8 16.8 0 0 1 16.8 -16.8z" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M114.8 24h26.4a16.8 16.8 0 0 1 16.8 16.8v22.4a16.8 16.8 0 0 1 -16.8 16.8h-26.4a16.8 16.8 0 0 1 -16.8 -16.8v-22.4a16.8 16.8 0 0 1 16.8 -16.8z" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M196.8 24h26.4a16.8 16.8 0 0 1 16.8 16.8v22.4a16.8 16.8 0 0 1 -16.8 16.8h-26.4a16.8 16.8 0 0 1 -16.8 -16.8v-22.4a16.8 16.8 0 0 1 16.8 -16.8z" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M24.8 176h26.4a16.8 16.8 0 0 1 16.8 16.8v22.4a16.8 16.8 0 0 1 -16.8 16.8h-26.4a16.8 16.8 0 0 1 -16.8 -16.8v-22.4a16.8 16.8 0 0 1 16.8 -16.8z"/><path d="M204.8 176h26.4a16.8 16.8 0 0 1 16.8 16.8v22.4a16.8 16.8 0 0 1 -16.8 16.8h-26.4a16.8 16.8 0 0 1 -16.8 -16.8v-22.4a16.8 16.8 0 0 1 16.8 -16.8z"/><path d="M16 128L236 128M206.7 100.7L236 128L206.7 155.3" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-tr-air" viewBox="0 0 256 256"><path d="M232 120A104.1 104.1 0 0 0 128 16h0A104.1 104.1 0 0 0 24 120a8 8 0 0 0 3.2 6.4h0L120 196v20h-8a8 8 0 0 0 0 16h32a8 8 0 0 0 0-16h-8V196l92.8-69.6h0A8 8 0 0 0 232 120Zm-16.4-8H175.8c-1.5-38-13.9-62.4-25.1-77A88.2 88.2 0 0 1 215.6 112ZM154.4 128L128 175.5 101.6 128Zm-71.1 0l19.5 35.1L56 128Zm89.4 0H200l-46.8 35.1ZM105.3 35c-11.2 14.6-23.6 39-25.1 77H40.4A88.2 88.2 0 0 1 105.3 35Z"/></symbol>
 <symbol id="i-tr-flick" viewBox="0 0 256 256"><path d="M16 212a36 36 0 1 0 72 0a36 36 0 1 0 -72 0z"/><path d="M80 184Q150 130 120 60" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 120L240 60M198.5 53.2L240 60L230.3 100.9" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-tr-mix" viewBox="0 0 256 256"><circle cx="68" cy="68" r="50"/><rect x="142" y="20" width="96" height="96" rx="26"/><path d="M68 146L116 232H20z" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/><path d="M190 136L240 188L190 240L140 188z"/></symbol>
+<symbol id="i-tr-rapid" viewBox="0 0 256 256"><path d="M28 60L92 128L28 196M96 60L160 128L96 196M164 60L228 128L164 196" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="28"/></symbol>
+<symbol id="i-tr-solo" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M16 128a112 112 0 1 0 224 0a112 112 0 1 0-224 0zM128.0 58.0L147.4 105.3L198.4 109.1L159.4 142.2L171.5 191.9L128.0 165.0L84.5 191.9L96.6 142.2L57.6 109.1L108.6 105.3z"/></symbol>
+<symbol id="i-tr-col" viewBox="0 0 256 256"><rect x="16" y="16" width="68" height="52" rx="18"/><rect x="16" y="188" width="68" height="52" rx="18"/><rect x="24" y="102" width="52" height="52" rx="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="16"/><path d="M178 236V30M118 92L178 28L238 92" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="28"/></symbol>
+<symbol id="i-tr-last" viewBox="0 0 256 256"><circle cx="128" cy="84" r="68"/><g opacity=".55"><circle cx="44" cy="212" r="28"/><circle cx="128" cy="212" r="28"/><circle cx="212" cy="212" r="28"/></g></symbol>
+<symbol id="i-tr-chain" viewBox="0 0 256 256"><path d="M96.0 56.0L115.9 102.0L162.5 83.5L144.0 130.1L190.0 150.0L144.0 169.9L162.5 216.5L115.9 198.0L96.0 244.0L76.1 198.0L29.5 216.5L48.0 169.9L2.0 150.0L48.0 130.1L29.5 83.5L76.1 102.0z"/><path d="M204.0 10.0L214.8 37.5L243.1 28.8L228.4 54.4L252.7 71.1L223.5 75.6L225.7 105.0L204.0 85.0L182.3 105.0L184.5 75.6L155.3 71.1L179.6 54.4L164.9 28.8L193.2 37.5z"/></symbol>
 <symbol id="i-tw-gate" viewBox="0 0 256 256"><path d="M16 96H96M160 96H240" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="M128 236L128 28M89.8 69.0L128 28L166.2 69.0" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-tw-power" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M64 48h128a56 56 0 0 1 56 56v48a56 56 0 0 1 -56 56h-128a56 56 0 0 1 -56 -56v-48a56 56 0 0 1 56 -56zM168.2 126.8l-52.5 56.3a3.8 3.8 0 0 1-6.4-3.3l6.9-34.4L89.2 135.3a3.8 3.8 0 0 1-1.4-6.1l52.5-56.3a3.8 3.8 0 0 1 6.4 3.3L139.8 110.6l27 10.1a3.8 3.8 0 0 1 1.4 6.1Z"/></symbol>
 <symbol id="i-up-flick" viewBox="0 0 256 256"><path d="M60 196A84 84 0 1 1 196 172" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="M232 132L196 176L150 142" fill="none" stroke="currentColor" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path d="M102 136a26 26 0 1 0 52 0a26 26 0 1 0 -52 0z"/></symbol>
@@ -619,11 +639,11 @@ h2{font-size:34px;font-weight:700;letter-spacing:-.022em;line-height:1.1;padding
 <div id="probe" style="position:fixed;top:0;height:100vh;visibility:hidden;padding:0 var(--sr) 0 var(--sl)"></div>
 <div id="fx" aria-hidden="true"></div><p id="say" role="status"></p>
 <div id="pop"><div id="scrim" data-a="close"></div><div id="panel" class="glass g2" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<script src="data.js?v=73815d6045"></script>
-<script src="game.js?v=73815d6045"></script>
+<script src="data.js?v=12480628c2"></script>
+<script src="game.js?v=12480628c2"></script>
 <script>
 // look for a newer version when the app opens or comes back, and switch to it once nobody is mid game
-(()=>{const V='73815d6045';let due=false;
+(()=>{const V='12480628c2';let due=false;
 const swap=()=>{if(due&&BH.s.phase==='title'&&!document.querySelector('#pop.on'))location.reload()};
 let asked=-1e9;const look=async()=>{if(due||document.hidden||performance.now()-asked<6e5)return;asked=performance.now();try{const t=await(await fetch('index.html',{cache:'no-cache'})).text(),m=t.match(/game\.js\?v=(\w+)/);if(m&&m[1]!==V&&sessionStorage.getItem('tried')!==m[1]){sessionStorage.setItem('tried',m[1]);due=true;swap();addEventListener('click',()=>setTimeout(swap,400))}}catch{}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
