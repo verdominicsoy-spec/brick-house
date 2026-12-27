@@ -78,7 +78,7 @@ function makeRound(){
 function marking(){const l=b.grid.map((q,i)=>isB(q)?(delete q.z,i):-1).filter(i=>i>=0);if(num('mark')&&l.length)fixed('mark'+(b.fired||0),()=>{b.grid[pick(l.slice(0,Math.ceil(l.length/2)))].z=1})}
 // what this shot has built so far
 function pot(){Object.assign(b,{p:0,m:1,n:0,hits:0,cols:[0,0,0,0],prev:null,match:false,streak:1,won:false,walls:0,ceil:0,ports:0,bumps:0,got:[],after:0,flicked:false,ord:0,set:false,pow:false,vary:0,when:[],lone:0,colN:null});alt=new Map(phase!=='title'&&run?run.ten.map(j=>[j,{p:0,m:1}]):[]);b.tricks??=[];b.flicks??=run?flickMax():0;saves=0}
-function startRound(){heat=0;makeRound();rebake();enterPlay();hint('');intro()}
+function startRound(){heat=0;makeRound();enterPlay();hint('');intro()}
 function enterPlay(){if(!fast)clearHome();redo=null;pot();balls=[];fire=null;pull=null;setPhase('play');paused=false;parts=[];pops=[];husks=[];hint('Pull back and let go');save();hud()}
 const cellXY=i=>[X0+(i%COLS)*(BW+GX),Y0+Math.floor(i/COLS)*(BH+GY)];
 // which special brick a random number lands on. The lucky wall perk and brick packs raise the odds
@@ -398,9 +398,9 @@ function lay(){
  const w=$('#board').clientWidth,h=$('#board').clientHeight;if(!w||!h)return;
  H=Math.round(clamp(W*h/w,446,510)/1.5)*1.5;LY=H-60;S=Math.min(w/W,h/H);DPR=Math.min(3,devicePixelRatio||1);D2=Math.min(2,DPR);spots=null;
  const cw=W*S,ch=H*S,key=[w,h,DPR].join();if(key!==laid){laid=key;const px=(v,q)=>Math.round(v*q);pane.style.cssText=`border-radius:${23*S}px;width:${cw}px;height:${ch}px;left:${(w-cw)/2}px;top:${Math.max(0,(h-ch)/2)}px`;
-  cv.width=px(cw,D2);cv.height=px(ch,D2);bgc.width=wl.width=px(cw,DPR);bgc.height=wl.height=px(ch,DPR);refresh();bake();
+  cv.width=px(cw,D2);cv.height=px(ch,D2);bgc.width=wl.width=px(cw,DPR);bgc.height=wl.height=px(ch,DPR);refresh();baked='';
   glow.style.background=`radial-gradient(circle ${ch}px at 50% 100%,var(--accent),transparent)`;shade.style.background=`radial-gradient(circle at 50% 42%,transparent ${cw*.2}px,rgba(8,4,18,.5) ${ch*.72}px)`;countE.style.top=300*S+'px';
-  $('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');$('#board').style.setProperty('--ct',Math.max(0,(h-ch)/2)+'px');if(phase==='play'&&balls.length)ease=0;if(!awake&&b&&(phase==='play'||phase==='score'))draw(0)}rouse()}
+  $('#board').style.setProperty('--hy',(h-ch)/2+(H-LINE+12)*S+'px');$('#board').style.setProperty('--ct',Math.max(0,(h-ch)/2)+'px');if(phase==='play'&&balls.length)ease=0;if(!awake&&b&&(phase==='play'||phase==='score'))draw(0)}if(phase!=='title'){if(baked!==wear.board+scene())bake();else page(scene())}rouse()}
 // Continuous-curvature rounded rectangle.
 function g2(c,x,y,w,h,r){const e=Math.min(r*1.5,w/2,h/2),k=e*.3;c.beginPath();c.moveTo(x+e,y);c.lineTo(x+w-e,y);c.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+e);c.lineTo(x+w,y+h-e);c.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-e,y+h);c.lineTo(x+e,y+h);c.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-e);c.lineTo(x,y+e);c.bezierCurveTo(x,y+k,x+k,y,x+e,y);c.closePath()}
 // Phosphor Icons (MIT): plus, star, dollar, bomb. The times sign is outlined from Nunito
@@ -435,7 +435,7 @@ function fixture(q){const f=q.f||0;
  const a=calm.matches?0:time*2.2;g.fillStyle='#0c0d10';g.beginPath();g.arc(0,0,15,0,7);g.fill();g.lineCap='round';g.lineWidth=3.6;g.strokeStyle='#b9d6e4';for(let k=0;k<3;k++){g.beginPath();g.arc(0,0,14,a+k*2.09,a+k*2.09+1.5);g.stroke()}g.lineWidth=2;g.strokeStyle='rgba(185,214,228,.7)';for(let k=0;k<2;k++){g.beginPath();g.arc(0,0,8,-a*1.4+k*3.14,-a*1.4+k*3.14+2);g.stroke()}if(f>0){g.globalAlpha*=f*.7;g.fillStyle='#d9e8ef';g.beginPath();g.arc(0,0,14,0,7);g.fill()}}
 // what you've picked to wear, checked against the goals so nothing locked can slip in
 const wear={},has2=(w,k)=>{const o=LOOK[w]?.l[k];return!!o&&(o.g?best.goals.includes(o.g):best.rank>=o.rk)};
-function dress(){for(const w in LOOK){const k=best.look?.[w];wear[w]=has2(w,k)?k:''}refresh();orbs.clear();resting=null;if(laid)bake();if(phase==='title')paintSky();const m=wear.ball?`url(${shot('ball',wear.ball,60)})`:'none';document.documentElement.style.setProperty('--me',m);$('#bank')._h='';if(run&&phase!=='title')hud();rouse()}
+function dress(){for(const w in LOOK){const k=best.look?.[w];wear[w]=has2(w,k)?k:''}refresh();orbs.clear();resting=null;if(laid&&phase!=='title'&&baked!==wear.board+scene())bake();if(phase==='title')paintSky();const m=wear.ball?`url(${shot('ball',wear.ball,60)})`:'none';document.documentElement.style.setProperty('--me',m);$('#bank')._h='';if(run&&phase!=='title')hud();rouse()}
 // patterns for plain balls, drawn in a circle of radius 1
 const BALLS={
  smile(c){c.fillStyle='#f4cf58';c.fillRect(-1,-1,2,2);c.fillStyle=c.strokeStyle='#2a2109';for(const s of[-1,1]){c.beginPath();c.ellipse(s*.34,-.24,.13,.2,0,0,7);c.fill()}c.lineWidth=.17;c.lineCap='round';c.beginPath();c.arc(0,.06,.52,.35,Math.PI-.35);c.stroke()},
@@ -520,10 +520,10 @@ function shot(w,k,px){const key=w+k+px;if(pics.has(key))return pics.get(key);con
  else{const z=S*DPR,s0=S,d0=DPR;S=px/60;DPR=1;sprites.clear();[[0,-9],[1,21]].forEach(([s,X],i)=>{x.drawImage(sprite({s:i?3:0,e:null,hp:i+1,m:i+1},i+1,false,false),(i?17:-4)*px/60,(i?32:3)*px/60)});S=s0;DPR=d0;sprites.clear()}
  g=was;wear[w]=old;const u=q.toDataURL();pics.set(key,u);return u}
 let baked='';const scene=()=>run?.floor?run.floor-1:0;
-// a window onto the place, with the page round it in the darkest shade of the same color. Painted once per size and stage
-function bake(){const x=bgc.getContext('2d'),w=bgc.width,h=bgc.height,z=S*DPR,n=scene();if(!w)return;baked=wear.board+n;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.save();g2(x,0,0,w,h,20*z);x.clip();place(x,w,h,BOARDS[wear.board]||n);x.restore();if(phase!=='title')page(n)}
+// a window onto the place, with the page round it in the darkest shade of the same color. Painted once per size and stage, by lay(), and never
+// behind the title, which has a sky of its own
+function bake(){const x=bgc.getContext('2d'),w=bgc.width,h=bgc.height,z=S*DPR,n=scene();if(!w)return;baked=wear.board+n;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.save();g2(x,0,0,w,h,20*z);x.clip();place(x,w,h,BOARDS[wear.board]||n);x.restore();page(n)}
 const page=n=>{const o=placeOf(BOARDS[wear.board]||n),e=document.documentElement.style;e.setProperty('--page',o.page);e.setProperty('--sheet',blend(o.sky,o.page,.62));e.setProperty('--sun',o.sun)};
-const rebake=()=>{if(laid&&baked!==wear.board+scene())bake();else page(scene())};
 // accent: the Penrose scale. Celadon at rest, through pistachio, gold and burnt orange, to red flat out, softened so nothing shouts. Blended in OKLCH, the short way round.
 const lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4, gam=v=>v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055;
 function lch(h){const[r,g,b]=[1,3,5].map(i=>lin(parseInt(h.slice(i,i+2),16)/255)),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b),A=1.9779984951*l-2.428592205*m+.4505937099*s,Q=.0259040371*l+.7827717662*m-.808675766*s;return[.2104542553*l+.793617785*m-.0040720468*s,Math.hypot(A,Q),Math.atan2(Q,A)]}
@@ -657,7 +657,7 @@ const frozen=()=>lesson?.n===1&&phase==='play'&&!paused&&balls.length>0&&!fire?.
 const coach=s=>{const e=$('#coach p');if(e.textContent!==s){e.textContent=s;if(s)say(s)}};
 function learn(){const home=phase==='title'&&!rookie();save();token++;back=null;$('#pop').className='';lesson={n:0,home};makeRun();run.tut=1;makeRound();b.target=5000;b.hands=3;teachStep(0)}
 function teachStep(n,again){lesson.n=n;b.grid=Array(COLS*ROWS).fill(null);WALLS[n].forEach((l,r)=>[...l].forEach((c,i)=>{if(c!=='.')b.grid[(r+2)*COLS+i]={s:+c,e:null,hp:1,m:1,t:-i*.03,f:0}}));
- b.hands=3-n;b.fired=0;b.flicks=n?1:0;b.tricks=[];rebake();enterPlay();coach(again||['Pull back and let go','Shoot again','Clear the low bricks before the wall drops past the line'][n])}
+ b.hands=3-n;b.fired=0;b.flicks=n?1:0;b.tricks=[];enterPlay();coach(again||['Pull back and let go','Shoot again','Clear the low bricks before the wall drops past the line'][n])}
 // what the captions say while a shot is in the air
 function tutor(){if(lesson.n!==1||phase!=='play'||!balls.length||!b.flicked&&!hold&&!frozen())return;coach(b.flicked?'That’s a flick. You get one every round':hold?'Pull back and let go':'Now touch and hold')}
 async function taught(hit,flicked){const n=lesson.n,tk=token,next=()=>tk===token&&lesson;
@@ -1142,7 +1142,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 /* ---------- saving ---------- */
 function state(){if(run?.tut)return null;if(run?.phase==='play'&&undo&&(phase==='score'||fire||balls.length))return undo;return run&&run.phase&&run.phase!=='over'?clone({run,b:run.phase==='play'?b:null,nid}):null}
 function save(){if(fast||!run||run.tut)return;const s=state();store.set('run3',s)}
-function load(s){token++;run=s.run;b=s.b;nid=s.nid;rebake();const p=run.phase;
+function load(s){token++;run=s.run;b=s.b;nid=s.nid;page(scene());const p=run.phase;
  if(p==='play'&&b){wantPlay=false;for(const q of b.grid)if(q)q.t=1;enterPlay();
   // left while a shot was in the air: the same shot goes again, so leaving is never a way to take one back
   if(typeof b.aim==='number'){hint('Finishing your shot',1200);const tk=token,go=()=>{if(tk!==token||phase!=='play'||b.aim==null)return;if(paused){setTimeout(go,400);return}redo=b.flk||null;delete b.flk;shoot(b.aim)};setTimeout(go,900)}}
