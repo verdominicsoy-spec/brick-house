@@ -1,7 +1,7 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='2.25',NEWS='Six new tricks'; // shown on the title screen. Raise the number and name the biggest change with every update
-// the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
-const COL=[{n:'Green',c:'#b3d7b5',ink:'#10200f'},{n:'Yellow',c:'#dccb8e',ink:'#1c1703'},{n:'Orange',c:'#d99c6b',ink:'#241203'},{n:'Red',c:'#bb5a55',ink:'#fff'}];
+const VERSION='3.0',NEWS='Gone 16-bit'; // shown on the title screen. Raise the number and name the biggest change with every update
+// four bricks, bright enough to read over any backdrop. art.js works out their shades
+const COL=[{n:'Green',c:'#6cc93c',ink:'#10200f'},{n:'Yellow',c:'#ffd62e',ink:'#1c1703'},{n:'Orange',c:'#ff8c1a',ink:'#241203'},{n:'Red',c:'#e02c40',ink:'#fff'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
 const ENH={
  n:{n:'Mult brick',i:'br-n',q:.035,up:.03,d:'+5 Mult when it breaks'},
@@ -12,22 +12,22 @@ const ENH={
 // balls you can own. d is damage per hit. ch is the chance of its power going off on each hit.
 const BALL={
  plain:{n:'Plain ball',c:'#ffffff',d:1,t:'One damage a hit'},
- heavy:{n:'Heavy ball',c:'#8e8e96',d:3,i:'hammer',t:'Three damage a hit'},
- split:{n:'Split ball',c:'#b3d7b5',d:1,i:'ph-arrows-split',t:'10% chance on a hit to split off another ball',ch:.1},
- bomb:{n:'Bomb ball',$:6,c:'#ba635e',d:1,i:'bomb',t:'6% chance on a hit to blow up everything near it',ch:.06},
- seek:{n:'Homing ball',c:'#c48a58',d:2,i:'ph-crosshair-simple',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
- ghost:{n:'Ghost ball',$:7,c:'#dfe6df',d:1,i:'ghost',t:'Flies through the first 2 bricks it hits, hurting each one'},
- rubber:{n:'Bouncy ball',c:'#b7c28b',d:1,i:'ba-rubber',t:'+1 damage every time it bounces off a wall, up to 6'},
- gold:{n:'Gold ball',c:'#bfaf71',d:1,i:'ba-gold',t:'Pays $1 for the first brick it breaks each shot'},
- big:{n:'Giant ball',c:'#c9a78c',d:2,i:'ph-arrows-out',t:'Twice the size. Two damage to every brick it touches'},
- zap:{n:'Lightning ball',c:'#e4dba4',d:1,i:'zap',t:'12% chance on a hit to strike 3 bricks anywhere in the wall',ch:.12},
- paint:{n:'Paint ball',c:'#ece9e4',d:1,i:'ph-paint-brush-broad',t:'Paints every brick it hits the color of the first one'},
- grow:{n:'Growing ball',c:'#86b08c',d:1,i:'ph-plant',t:'+1 damage for good after every 10 bricks it breaks'},
- back:{n:'Return ball',c:'#d9aaa2',d:1,i:'arrow-u-up-left',t:'Bounces back up the first time it falls'},
- glass:{n:'Glass ball',c:'#c4d6d4',d:5,i:'ba-glass',t:'Five damage a hit, but it shatters after 8 hits'},
- lob:{n:'Lob ball',c:'#a9c4d6',d:1,i:'ba-lob',t:'Flies in an arc. Hits on the way down do 3 more damage'},
- coach:{n:'Coach ball',$:6,c:'#d8b98a',d:1,i:'ba-coach',t:'The next two balls fired do +3 damage'},
- mirror:{n:'Mirror ball',$:7,c:'#cfd3dc',d:1,i:'ba-mirror',t:'Becomes a copy of the ball fired before it'}};
+ heavy:{n:'Heavy ball',c:'#8e8c99',d:3,i:'hammer',t:'Three damage a hit'},
+ split:{n:'Split ball',c:'#8ff05a',d:1,i:'ph-arrows-split',t:'10% chance on a hit to split off another ball',ch:.1},
+ bomb:{n:'Bomb ball',$:6,c:'#e8404c',d:1,i:'bomb',t:'6% chance on a hit to blow up everything near it',ch:.06},
+ seek:{n:'Homing ball',c:'#ff8806',d:2,i:'ph-crosshair-simple',t:'Two damage a hit. 20% chance on a hit to fly at the nearest brick',ch:.2},
+ ghost:{n:'Ghost ball',$:7,c:'#dfe6ff',d:1,i:'ghost',t:'Flies through the first 2 bricks it hits, hurting each one'},
+ rubber:{n:'Bouncy ball',c:'#18c3be',d:1,i:'ba-rubber',t:'+1 damage every time it bounces off a wall, up to 6'},
+ gold:{n:'Gold ball',c:'#ffc82a',d:1,i:'ba-gold',t:'Pays $1 for the first brick it breaks each shot'},
+ big:{n:'Giant ball',c:'#c47a44',d:2,i:'ph-arrows-out',t:'Twice the size. Two damage to every brick it touches'},
+ zap:{n:'Lightning ball',c:'#fbe737',d:1,i:'zap',t:'12% chance on a hit to strike 3 bricks anywhere in the wall',ch:.12},
+ paint:{n:'Paint ball',c:'#f0a8f0',d:1,i:'ph-paint-brush-broad',t:'Paints every brick it hits the color of the first one'},
+ grow:{n:'Growing ball',c:'#3fb85c',d:1,i:'ph-plant',t:'+1 damage for good after every 10 bricks it breaks'},
+ back:{n:'Return ball',c:'#ff7a9c',d:1,i:'arrow-u-up-left',t:'Bounces back up the first time it falls'},
+ glass:{n:'Glass ball',c:'#9ff0ff',d:5,i:'ba-glass',t:'Five damage a hit, but it shatters after 8 hits'},
+ lob:{n:'Lob ball',c:'#5a9cff',d:1,i:'ba-lob',t:'Flies in an arc. Hits on the way down do 3 more damage'},
+ coach:{n:'Coach ball',$:6,c:'#d8a050',d:1,i:'ba-coach',t:'The next two balls fired do +3 damage'},
+ mirror:{n:'Mirror ball',$:7,c:'#b8c4e8',d:1,i:'ba-mirror',t:'Becomes a copy of the ball fired before it'}};
 const isC=(c,s)=>c.s===s;
 // r is rarity (0 common, 1 uncommon, 2 rare) and the only thing that colors a perk's tile. Every icon belongs to one thing, never share them.
 // brick(c,x) runs as each brick breaks, land(x,t) once the shot is over. Both return {p:points,m:mult,x:times}.
@@ -288,7 +288,8 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['Six more tricks to land: No repeats, Rapid fire, Solo act, Elevator, Last one standing and Chain reaction','The trick icons by the launcher are in two rows now','The Full routine goal asks for 7 different tricks in one round']],
+ [VERSION,NEWS,['The whole game is drawn again in 16-bit pixel art: bricks, balls, icons, menus and lettering','Every stage has its own place behind the wall, from the Brickfields to the Last castle','Bricks crack as they take damage','Chip sounds with an old console echo','Every cosmetic is a pixel version of itself']],
+ ['2.25','Six new tricks',['Six more tricks to land: No repeats, Rapid fire, Solo act, Elevator, Last one standing and Chain reaction','The trick icons by the launcher are in two rows now','The Full routine goal asks for 7 different tricks in one round']],
  ['2.24','Room for a video',['With a video docked at the top of an upright iPhone Duo, the board sits beside the score and is much bigger','Sheets use the full width there']],
  ['2.23','Cleaner ball rack',['Upgraded balls wear a ring in the rack instead of a number. Tap the rack to see the damage']],
  ['2.22','Boss confetti',['Eight kinds of confetti for beating a boss, under Cosmetics','Eight new boss goals to unlock them','Copying your save or your stats says so again']],
