@@ -246,7 +246,8 @@ const xp=(s=facts())=>s.bricks+10*s.trk+20*s.rounds;
 const met=(o,s)=>o.p?o.p(s)[0]>=o.p(s)[1]:o.t(s);
 function goals(x={}){if(fast||run?.tut&&!x.quiet)return[];const s=facts(x),got=Object.keys(GOAL).filter(k=>!best.goals.includes(k)&&met(GOAL[k],s));{const r=rankAt(xp(s));if(r>(best.rank||1)){for(let k=(best.rank||1)+1;k<=r;k++)got.push('rank'+k);best.rank=r}}
  if(got.length){best.goals.push(...got.filter(k=>GOAL[k]));store.set('best',best);if(x.quiet)return got;if(phase==='shop')got.forEach(toast);else if(run)run.fresh=[...run.fresh||[],...got]}return got}
-function lose(why){run.why=why;run.lost=run.floor+', '+(run.bi<2?'round '+(run.bi+1):'boss');if(fast)return'lose';roundStat(false);for(const j of run.ten)if(scorer(j.id)&&j.t){pstat(j.id,2,worth(j));pstat(j.id,3)}stats.tricks+=run.trk||0;keepStats();dayBest(beaten());log(run);goals();store.set('best',best);store.set('run3',null);sfx.lose();const tk=++token;if(calm.matches||phase!=='score')return setPhase('over');b.lost=true;b.fall=0;shake=5;topFalls().then(()=>{if(tk===token)setPhase('over')})}
+function lose(why){undo=null;run.phase='over'; // over from this moment, or closing the app while the wall falls would save the run again
+ run.why=why;run.lost=run.floor+', '+(run.bi<2?'round '+(run.bi+1):'boss');if(fast)return'lose';roundStat(false);for(const j of run.ten)if(scorer(j.id)&&j.t){pstat(j.id,2,worth(j));pstat(j.id,3)}stats.tricks+=run.trk||0;keepStats();dayBest(beaten());log(run);goals();store.set('best',best);store.set('run3',null);sfx.lose();const tk=++token;if(calm.matches||phase!=='score')return setPhase('over');b.lost=true;b.fall=0;shake=5;topFalls().then(()=>{if(tk===token)setPhase('over')})}
 
 /* ---------- shop ---------- */
 const TW=[70,25,8];
