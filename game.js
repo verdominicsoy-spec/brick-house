@@ -835,7 +835,7 @@ function roll(e,to,pre='',ms=480){if(typeof e==='string')e=$(e);const from=e._v?
 const bump=(s,c)=>{const e=$(s);e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
 // the target is met: a ring closes on the board, the check draws itself, then it flies up into the score ring
 let land1=null;
-function reached(){land1?.();say('Target reached');const e=document.createElement('div'),at=boardPt(W/2,286);e.className='goal';e.style.left=at.left+'px';e.style.top=at.top+'px';
+function reached(){land1?.();say('Target reached');const e=document.createElement('div'),at=boardPt(W/2,Math.min(286,LY-25-92/S));e.className='goal';e.style.left=at.left+'px';e.style.top=at.top+'px';
  const o=b.at?boardPt(...b.at):at;e.style.setProperty('--x',o.left-at.left+'px');e.style.setProperty('--y',o.top-at.top+'px');
  e.innerHTML='<i></i><svg viewBox="0 0 100 100"><circle class="bed" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="1"/><path d="M33 51.5L45 63.5L68 38.5" pathLength="1"/></svg><b>Target reached</b>';$('#fx').append(e);
  const q=$('#ring');q.classList.add('wait');let gone=false;const end=()=>{e.remove();q.classList.remove('wait');bump('#ring','full')};
@@ -924,7 +924,7 @@ function fitShop(){const s=$('#screen .shop'),go=$('#acts .go'),c=s?.querySelect
 const extras=()=>run.perkOffer?`<div class="hd">Upgrades</div><div class="list g2">${sale(upg(),'perk')}</div>`:'';
 const blindText=i=>{const x=here(i).x;return`${about(i)}${i===2?'. '+bossText():''}${x&&i===run.bi?'. '+TWIST[x].d:''}<br>Score ${fmt(target(run.floor,i))}. Pays ${reward(i)?'$'+reward(i):'nothing'}`};
 const SCREEN={
- select(){const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi,p=here(i);return row(mini(p.w),'maps',blindName(i),blindText(i),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':now?'now':'')}).join('');
+ select(){page(scene());const r=[0,1,2].map(i=>{const done=i<run.bi,now=i===run.bi,p=here(i);return row(mini(p.w),'maps',blindName(i),blindText(i),done?'<em>Beaten</em>':now?'':i===2?'<em>Boss</em>':'<em>Next</em>',done?'gone':now?'now':'')}).join('');
   screen(`<div class="scroll"><h2>Stage ${run.floor}</h2><div class="list g2">${r}</div>${run.bi<2&&(best.floor||run.floor>1)?`<div class="list g2 gap"><button class="row" data-a="raise" role="switch" aria-checked="${raised(run.bi)}"><span class="ico g2 tn">${ico('ph-arrow-fat-lines-up')}</span><div><b>Raise the stakes</b><p>50% higher target, pays $${RAISE} more</p></div><i class="sw ${raised(run.bi)?'on':''}"></i></button></div>`:''}${run.floor>1||best.floor?'':`<p class="ft">Every hit adds Points. Every brick you break adds Mult. They multiply when the shot ends. Don’t let the wall reach the line.</p>`}</div>
   <div id="acts"><button class="btn round glass" data-a="deck" aria-label="Your balls">${ico('layers')}</button><button class="btn go" data-a="start">Play ${run.bi<2?'round '+(run.bi+1):'boss'}</button></div>`)},
  won(){const w=run.won,t=run.pay.reduce((a,p)=>a+p[1],0);
