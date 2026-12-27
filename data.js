@@ -149,10 +149,10 @@ const SHAPE={
  zigzag:{n:'Zigzag',k:2.1,t:1.4,keep:1,at:(r,c,n)=>r===n-1||(c+Math.abs(((r%6)+6)%6-3))%4<2},
  rings:{n:'Rings',k:1.7,t:1.1,at:(r,c,n)=>Math.min(r,n-1-r,c,7-c)%2===0},
  pockets:{n:'Pockets',k:0.85,keep:1,at:(r,c)=>!(((r%3)+3)%3===1&&c%4>0&&c%4<3)},
- stairs:{n:'Stairs',k:2.1,t:1.4,at:(r,c,n)=>c<=(r+1)/n*7.2},
+ stairs:{n:'Stairs',k:1.8,t:1.4,at:(r,c,n)=>c<=(r+1)/n*7.2},
  canyon:{n:'Canyon',k:1.7,keep:1,at:(r,c,n)=>r===n-1||c<3||c>4},
  teeth:{n:'Teeth',k:1.35,at:(r,c,n)=>r<n/2||c%2===0},
- slant:{n:'Slant',k:1.8,t:1.2,keep:1,at:(r,c)=>(((c+r)%4)+4)%4!==0},
+ slant:{n:'Slant',k:1.5,keep:1,at:(r,c)=>(((c+r)%4)+4)%4!==0},
  glass:{n:'Hourglass',k:1.6,t:1.1,at:(r,c,n)=>mid(c)<=.6+Math.abs(r-(n-1)/2)/((n-1)/2)*3}};
 // What else a round can throw in. it is said as "Pyramid with ...", d explains it when the round starts
 const TWIST={
