@@ -1,5 +1,5 @@
 // Break It Down: colors, balls, perks (TENANT), bosses and shop goods. No drawing or state here.
-const VERSION='3.1',NEWS='Cut from paper'; // shown on the title screen. Raise the number and name the biggest change with every update
+const VERSION='3.2',NEWS='Boards cut from paper'; // shown on the title screen. Raise the number and name the biggest change with every update
 // the four bricks sit on the Penrose accent scale, softened: the same hues, light and clean, with red left deep
 const COL=[{n:'Green',c:'#8fc79a',ink:'#10200f'},{n:'Yellow',c:'#f0d27c',ink:'#1c1703'},{n:'Orange',c:'#ea9a5e',ink:'#241203'},{n:'Red',c:'#d6544f',ink:'#fff3e6'}];
 // special bricks that turn up in the wall. q is how often, up is how much more often after picking it from a brick pack
@@ -288,7 +288,8 @@ for(const w in LOOK)for(const k in LOOK[w].l){if(LOOK[w].l[k].g)GIVES[LOOK[w].l[
 const rankGive=r=>{const v=RANKS[r-2];if(!v)return null;const[w,k]=v.split(':');return k?giveLook(w,k):givePerk(w)};
 // What changed, newest first, shown under What's new. Add an entry at the top with every update
 const LOG=[
- [VERSION,NEWS,['A new look, cut from flat paper. The pixels and the brick wallpaper are gone','Each of the eight stages has its own color and its own horizon','Damage shows as the brick fading from the right','Points and Mult appear when a shot starts scoring, and tricks you haven’t landed are dots','Trick names no longer land on top of each other','The wooden sounds are back']],
+ [VERSION,NEWS,['All nine boards are paper scenes now, with a moon, a jellyfish and stacks of gold among them','The page and the title screen take the color of the board you’re wearing','Numbers are easier to read on red bricks with a pattern']],
+ ['3.1','Cut from paper',['A new look, cut from flat paper. The pixels and the brick wallpaper are gone','Each of the eight stages has its own color and its own horizon','Damage shows as the brick fading from the right','Points and Mult appear when a shot starts scoring, and tricks you haven’t landed are dots','Trick names no longer land on top of each other','The wooden sounds are back']],
  ['3.0','Gone 16-bit',['The whole game is drawn again in 16-bit pixel art: bricks, balls, icons, menus and lettering','Every stage has its own place behind the wall, from the Brickfields to the Last castle','Bricks crack as they take damage','Chip sounds with an old console echo','Every cosmetic is a pixel version of itself']],
  ['2.25','Six new tricks',['Six more tricks to land: No repeats, Rapid fire, Solo act, Elevator, Last one standing and Chain reaction','The trick icons by the launcher are in two rows now','The Full routine goal asks for 7 different tricks in one round']],
  ['2.24','Room for a video',['With a video docked at the top of an upright iPhone Duo, the board sits beside the score and is much bigger','Sheets use the full width there']],
