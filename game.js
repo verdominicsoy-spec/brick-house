@@ -131,7 +131,8 @@ let redo=null,flicked=store.get('flicked',0);
 
 /* ---------- scoring ---------- */
 // a trick counts the first time it's landed in a round, and pays when the shot is added up
-const trickX=()=>has('flair')?topOf('flair',[2,2.5,3]):1.5;
+// Show-off raises it, and so does a Copy standing next to one
+const flairs=()=>run?real().filter(([i,t])=>t.id==='flair').map(([i])=>[run.ten[i],[2,2.5,3][lvl(run.ten[i])-1]/1.5]):[],trickX=()=>dec(flairs().reduce((s,[,x])=>s*x,1.5));
 function trick(k,x=W/2,y=200){if(phase==='title'||lesson||boss('tied')||b.tricks.includes(k))return;b.tricks.push(k);b.got.push(k);if(fast)return;popup(TRICK[k].n,x,y,2);sfx.near();feel('arm')}
 const dud=c=>boss('dud')&&c.s===run.dud;
 const lvP=s=>5+4*run.lv[s], lvM=s=>1+.5*run.lv[s]; // Points per hit, Mult per brick broken
@@ -178,7 +179,7 @@ async function cashIn(){
   const from=$('#ten').children[i]?.querySelector('svg');if(from)flyTo(from,to,{txt:s.replace(' Mult',''),cls:'chip num '+(e.p?'chips':'mult'),ms:(opt.quick||rush?.5:1)*300});
   await wait(290);if(tk!==token)return;calc();eq();pop(to);await wait(big?130:80)}
  // tricks come last, after every perk has had its say
- for(const k of b.got){score({x:trickX()});for(const[j,o]of alt)if(num('flair')===1&&(j.id==='flair'||j.id==='copy'&&real().some(([i,t])=>run.ten[i]===j&&t.id==='flair')))o.m*=1.5/trickX();if(fast)continue;if(tk!==token)return;slab.children[0].textContent=TRICK[k].n+' ×'+trickX();sfx.card(++q);calc();eq();pop(sm);await wait(420);if(tk!==token)return}
+ for(const k of b.got){score({x:trickX()});for(const[j,x]of flairs())if(alt.has(j))alt.get(j).m/=x;if(fast)continue;if(tk!==token)return;slab.children[0].textContent=TRICK[k].n+' ×'+trickX();sfx.card(++q);calc();eq();pop(sm);await wait(420);if(tk!==token)return}
  if(b.rep){score({x:.5});if(!fast){slab.children[0].textContent='Too close to your last shot, half score';calc();eq();pop(sm);await wait(520);if(tk!==token)return}}
  const total=Math.round(b.p*b.m),top=!fast&&!lesson&&best.volley>=500&&total>best.volley;for(const[j,o]of alt){j.t=(j.t||0)+total;j.w=(j.w||0)+Math.max(0,total-Math.round(o.p*o.m))}alt.clear();
  if(!fast){if(tk!==token)return;
