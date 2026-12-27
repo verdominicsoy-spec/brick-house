@@ -114,11 +114,11 @@ const aimed=()=>pull&&Math.hypot(pull.dx,pull.dy)>26&&pull.dy>4;
 const near2=a=>b.lastA!=null&&Math.abs(a-b.lastA)<.2, rowCount=()=>Array.from({length:ROWS},(_,r)=>cnt(b.grid.slice(r*COLS,r*COLS+COLS),isB)), colCount=()=>Array.from({length:COLS},(_,c)=>cnt(b.grid,(q,i)=>i%COLS===c&&isB(q)));
 const aimOf=()=>clamp(Math.atan2(-pull.dx,pull.dy),-1.36,1.36);
 function shoot(a){rouse();
- let q=run.flock.map(o=>({...o}));if(boss('half'))q=q.filter((o,i)=>i%3<2);
- for(let k=ups('twin',[2,3,4]);k--;)q.push({t:'plain',d:0});
+ let q=run.flock.map((o,k)=>({...o,k}));if(boss('half'))q=q.filter((o,i)=>i%3<2);
+ for(let k=ups('twin',[2,3,4]);k--;)q.push({t:'plain',d:0,k:run.flock.length+k}); // k is a ball's place in the rack
  // who goes before whom matters: a mirror copies the ball ahead of it, a coach helps the two behind it
- q.forEach((o,i)=>{if(o.t==='mirror')q[i]=i?{...q[i-1],d:(q[i-1].d||0)+(o.d||0)}:{...o,t:'plain'}});q.forEach((o,i)=>{if(o.t==='coach')for(const z of[q[i+1],q[i+2]])if(z)z.d=(z.d||0)+3});
- q=q.map((o,k)=>({...o,k}));if(!fast)clearHome();pot();b.rowN=rowCount();b.colN=colCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
+ q.forEach((o,i)=>{if(o.t==='mirror')q[i]=i?{...q[i-1],d:(q[i-1].d||0)+(o.d||0),k:o.k}:{...o,t:'plain'}});q.forEach((o,i)=>{if(o.t==='coach')for(const z of[q[i+1],q[i+2]])if(z)z.d=(z.d||0)+3});
+ if(!fast)clearHome();pot();b.rowN=rowCount();b.colN=colCount();delete b.aim;undo=fast?null:clone({run,b,nid});if(undo)undo.b.aim=a;b.rep=boss('same')&&near2(a);b.lastA=a;b.out=true;b.low=b.grid.some((c,i)=>isB(c)&&i>=(LAST-(boss('press')?2:1))*COLS);if(!fast)pop(txt('#nh',b.hands-1));badges={};fire={a,q,t:0};fly=0;if(redo&&!undo)redo=null;if(!fast){sfx.fling();document.querySelectorAll('.bdg').forEach(e=>e.remove());$('#intro').classList.remove('on')}hint('')}
 
 // Flicks. Hold the board while the balls fly, pull back, let go, and every ball in the air turns that way.
 let fl=null;const FLICK=30,flAim=()=>fl&&b.flicks>0&&balls.length&&Math.hypot(fl.dx,fl.dy)>FLICK?Math.atan2(-fl.dx,fl.dy):null;
