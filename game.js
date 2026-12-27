@@ -99,12 +99,14 @@ function decor(z){const x=here().x,rows=shuffle(Array.from({length:Math.max(1,z-
 // one portal near the ceiling, one at the bottom of the wall
 function ports(low){const c=ri(COLS);put('port',(2+ri(2))*COLS+c);put('port',Math.max(4,low)*COLS+(c+2+ri(5))%COLS)}
 const pair=i=>b.grid.findIndex((q,j)=>j!==i&&q?.k==='port');
+// brings in n new rows, the lowest first, so a shape carries on in the order it falls
+const rows=n=>{for(let r=n;r--;){fillRow(r);if(r)b.rows=(b.rows||0)+1}};
 let slide=0;
 function descend(k){
  const g=Array(COLS*ROWS).fill(null);let hurt=false;
  b.grid.forEach((c,i)=>{if(!c)return;const j=i+k*COLS;if(j>=LAST*COLS){if(c.k)return;hurt=true;const[x,y]=cellXY(i);if(!fast)shards(x,y+18,c.s,10);return}g[j]=c});
  b.grid=g;if(twist('drift')){const o=b.grid;b.grid=o.map((_,i)=>{const r=Math.floor(i/COLS),d=(r+(b.fired||0))%2?1:-1,c=i%COLS,p=c-d,q=o[r*COLS+(p+COLS)%COLS];if(q){if(p<0||p>=COLS)q.t=0;else q.nx=-d*(BW+GX)}return q||null})}
- fixed('row'+b.fired,()=>{for(let r=0;r<k;r++){b.rows=(b.rows||0)+(r?1:0);fillRow(r)}
+ fixed('row'+b.fired,()=>{rows(k);
   if(rnd()<.4)for(const x of['steel','bump','gate'])if(twist(x))put(x,ri(COLS));
   if(twist('power')&&!b.grid.some(q=>q?.k==='sw'))put('sw',ri(COLS));
   if(twist('port')&&cnt(b.grid,q=>q?.k==='port')<2){b.grid=b.grid.map(q=>q?.k==='port'?null:q);const l=b.grid.reduce((a,q,i)=>isB(q)?Math.max(a,Math.floor(i/COLS)):a,3);ports(Math.min(7,l))}});slide=k*(BH+GY);
@@ -309,7 +311,7 @@ function hurt(i,o,d,blast){
  if(boom)blow(x+BW/2,y+BH/2,62,(pop6&&q.e!=='b'?1:3)+(run?.floor||1));
  {const r=Math.floor(i/COLS);if(b.rowN?.[r]>4&&!b.grid.slice(r*COLS,r*COLS+COLS).some(isB)){b.rowN[r]=0;trick('row',W/2,y+BH/2)}
   const c=i%COLS;if(b.colN?.[c]>=TRICK.col.k&&!b.grid.some((q,j)=>j%COLS===c&&isB(q))){b.colN[c]=0;trick('col',x+BW/2,200)}}
- if(!b.grid.some(isB)){if(phase!=='title'){score({x:2});b.clear=true;popup('Wall cleared ×2',W/2,150,2)}fixed('clear'+(b.fired||0),()=>{for(let r=0;r<4;r++)fillRow(r)});b.rowN=b.colN=null}
+ if(!b.grid.some(isB)){if(phase!=='title'){score({x:2});b.clear=true;popup('Wall cleared ×2',W/2,150,2)}fixed('clear'+(b.fired||0),()=>{rows(4)});b.rowN=b.colN=null}
  return true}
 const shards=(x,y,s,n,vx)=>{if(!calm.matches&&parts.length<150)parts.push(...bits(x,y,s,n,vx))};
 function blow(x,y,rr,d){if(has('blast')){rr*=topOf('blast',[1.35,1.55,1.75]);d+=topOf('blast',[2,3,4])}if(!fast){sfx.boom();shake=calm.matches?0:Math.max(shake,6);rings.push({x,y,r:rr,l:1})}
