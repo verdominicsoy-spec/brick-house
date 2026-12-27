@@ -8,7 +8,9 @@ async function bring(){const r=await get(HOME),l=names(await r.clone().text()),k
 // opening the app and looking for an update a moment later share one trip
 let trip=null,set=0;const newest=()=>{if(!trip||Date.now()-set>2e3){set=Date.now();const t=trip=bring();t.catch(()=>{if(trip===t)trip=null})}return trip.then(r=>r.clone())};
 self.addEventListener('install',e=>e.waitUntil(Promise.all([newest(),caches.open(C).then(c=>Promise.all(F.map(u=>get(at(u)).then(r=>c.put(at(u),r)))))]).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+// every game and app on this address shares one set of caches, so only this game's own old ones go
+const old=n=>n!==C&&(['carom','brick-house','break-it-down'].includes(n)||n.startsWith('break-it-down-'));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(old).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 // with a signal too weak to answer, the version already here opens after three seconds and the new one is kept for next time
 async function page(e){const t=newest(),have=await kept(HOME);e.waitUntil(t.catch(()=>{}));return have?Promise.race([t,new Promise(r=>setTimeout(r,3e3))]).then(r=>r||have,()=>have):t}
 const file=async(e,u)=>{const c=await caches.open(C),have=await c.match(u);if(have&&u.includes('?v='))return have;return get(u).then(r=>{e.waitUntil(c.put(u,r.clone()));return r}).catch(x=>{if(have)return have;throw x})};
